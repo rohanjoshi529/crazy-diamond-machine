@@ -26,7 +26,7 @@ namespace CrazyDiamondMachine::AboutBox
                            .withIconType (juce::MessageBoxIconType::InfoIcon)
                            .withTitle ("About Crazy Diamond Machine")
                            .withMessage (getAboutText())
-                           .withButton ("OK")
+                           .withButton ("OK", 1)
                            .withAssociatedComponent (associatedComponent);
 
         juce::AlertWindow::showAsync (options, nullptr);
