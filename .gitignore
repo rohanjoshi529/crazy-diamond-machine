@@ -1,0 +1,12 @@
+Builds/
+build/
+cmake-build-*/
+.idea/
+.vs/
+.vscode/
+*.user
+.DS_Store
+dist/
+staging/
+pluginval/
+pluginval.zip

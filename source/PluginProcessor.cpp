@@ -1,0 +1,125 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+namespace CrazyDiamondMachine
+{
+    static std::array<std::unique_ptr<Layer>, PluginProcessor::numLayers> makeLayers()
+    {
+        std::array<std::unique_ptr<Layer>, PluginProcessor::numLayers> result;
+        for (int i = 0; i < PluginProcessor::numLayers; ++i)
+            result[(size_t) i] = std::make_unique<Layer> (i);
+        return result;
+    }
+
+    PluginProcessor::PluginProcessor()
+        : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+          layers (makeLayers()),
+          apvts (*this, nullptr, "CrazyDiamondMachineState", createParameterLayout())
+    {
+        for (auto& layer : layers)
+            layer->attachToParameters (apvts);
+
+        masterVolumeParam = apvts.getRawParameterValue (ParamIDs::masterVolume);
+        jassert (masterVolumeParam != nullptr);
+    }
+
+    PluginProcessor::~PluginProcessor() = default;
+
+    juce::AudioProcessorValueTreeState::ParameterLayout PluginProcessor::createParameterLayout()
+    {
+        juce::AudioProcessorValueTreeState::ParameterLayout layout;
+
+        layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { ParamIDs::masterVolume, 1 },
+                                                                 "Master Volume",
+                                                                 juce::NormalisableRange<float> (-60.0f, 6.0f, 0.1f),
+                                                                 0.0f,
+                                                                 juce::AudioParameterFloatAttributes().withLabel ("dB")));
+
+        for (int i = 0; i < numLayers; ++i)
+            Layer::addParameters (layout, i);
+
+        return layout;
+    }
+
+    void PluginProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+    {
+        maxChunkSize = juce::jmax (1, samplesPerBlock);
+
+        for (auto& layer : layers)
+            layer->prepare (sampleRate, maxChunkSize);
+
+        masterGain.reset (sampleRate, 0.02);
+        masterGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (masterVolumeParam->load(), -60.0f));
+    }
+
+    void PluginProcessor::releaseResources()
+    {
+        for (auto& layer : layers)
+            layer->reset();
+    }
+
+    bool PluginProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+    {
+        const auto& out = layouts.getMainOutputChannelSet();
+        if (out != juce::AudioChannelSet::mono() && out != juce::AudioChannelSet::stereo())
+            return false;
+
+        return layouts.getMainInputChannelSet().isDisabled();
+    }
+
+    void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+    {
+        juce::ScopedNoDenormals noDenormals;
+
+        buffer.clear();
+
+        const int numSamples = buffer.getNumSamples();
+        if (maxChunkSize <= 0 || numSamples <= 0)
+            return;
+
+        // Hosts may occasionally send blocks larger than announced: process in chunks
+        // that fit the pre-allocated layer buffers instead of reallocating.
+        for (int start = 0; start < numSamples; start += maxChunkSize)
+        {
+            const int num = juce::jmin (maxChunkSize, numSamples - start);
+
+            for (auto& layer : layers)
+                layer->process (buffer, start, num, midi);
+        }
+
+        masterGain.setTargetValue (juce::Decibels::decibelsToGain (masterVolumeParam->load(), -60.0f));
+
+        const int numChannels = buffer.getNumChannels();
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float g = masterGain.getNextValue();
+            for (int ch = 0; ch < numChannels; ++ch)
+                buffer.getWritePointer (ch)[i] *= g;
+        }
+    }
+
+    juce::AudioProcessorEditor* PluginProcessor::createEditor()
+    {
+        return new PluginEditor (*this);
+    }
+
+    void PluginProcessor::getStateInformation (juce::MemoryBlock& destData)
+    {
+        auto state = apvts.copyState();
+        if (auto xml = state.createXml())
+            copyXmlToBinary (*xml, destData);
+    }
+
+    void PluginProcessor::setStateInformation (const void* data, int sizeInBytes)
+    {
+        if (auto xml = getXmlFromBinary (data, sizeInBytes))
+            if (xml->hasTagName (apvts.state.getType()))
+                apvts.replaceState (juce::ValueTree::fromXml (*xml));
+    }
+}
+
+// This creates new instances of the plugin.
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+{
+    return new CrazyDiamondMachine::PluginProcessor();
+}
