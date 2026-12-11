@@ -5,6 +5,8 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
 project(CrazyDiamondMachine VERSION 0.1.0 LANGUAGES C CXX)
 
+enable_testing()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -41,7 +43,10 @@ target_sources(CrazyDiamondMachine PRIVATE
     source/AboutBox.cpp
     source/layers/Layer.cpp
     source/engines/EngineRegistry.cpp
-    source/engines/SineEngine.cpp)
+    source/engines/SineEngine.cpp
+    source/engines/AnalogEngine.cpp
+    source/dsp/analog/AnalogSynth.cpp
+    source/ui/EngineParamsPanel.cpp)
 
 target_include_directories(CrazyDiamondMachine PRIVATE source)
 
@@ -61,3 +66,35 @@ target_link_libraries(CrazyDiamondMachine
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
+
+# ---------------------------------------------------------------------------
+# Unit tests (Catch2). Only the DSP core is compiled here: no plugin, no GUI.
+# ---------------------------------------------------------------------------
+option(CDM_BUILD_TESTS "Build the unit tests" ON)
+
+if (CDM_BUILD_TESTS)
+    include(FetchContent)
+    FetchContent_Declare(Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG v3.8.1
+        GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(Catch2)
+
+    juce_add_console_app(Tests PRODUCT_NAME "CrazyDiamondMachineTests")
+
+    target_sources(Tests PRIVATE
+        tests/FilterTests.cpp
+        tests/OscillatorTests.cpp
+        tests/AnalogSynthTests.cpp
+        source/dsp/analog/AnalogSynth.cpp)
+
+    target_include_directories(Tests PRIVATE source)
+    target_compile_definitions(Tests PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
+
+    target_link_libraries(Tests PRIVATE
+        juce::juce_audio_basics
+        Catch2::Catch2WithMain
+        juce::juce_recommended_config_flags)
+
+    add_test(NAME UnitTests COMMAND Tests)
+endif()

@@ -35,7 +35,8 @@ namespace CrazyDiamondMachine
                                                           prefix + "On", layerIndex == 0));
 
         layout.add (std::make_unique<AudioParameterChoice> (ParameterID { LayerParamIDs::engine (layerIndex), version },
-                                                            prefix + "Engine", EngineRegistry::getEngineNames(), 0));
+                                                            prefix + "Engine", EngineRegistry::getEngineNames(),
+                                                            layerIndex == 0 ? 1 : 0)); // layer 1 defaults to Analog
 
         layout.add (std::make_unique<AudioParameterFloat> (ParameterID { LayerParamIDs::volume (layerIndex), version },
                                                            prefix + "Volume",
@@ -53,6 +54,9 @@ namespace CrazyDiamondMachine
 
         layout.add (std::make_unique<AudioParameterInt> (ParameterID { LayerParamIDs::keyHigh (layerIndex), version },
                                                          prefix + "Key High", 0, 127, 127));
+
+        // Each engine's own parameters, per layer.
+        EngineRegistry::addParameters (layout, layerIndex);
     }
 
     void Layer::attachToParameters (juce::AudioProcessorValueTreeState& apvts)
@@ -65,6 +69,9 @@ namespace CrazyDiamondMachine
         keyHighParam = apvts.getRawParameterValue (LayerParamIDs::keyHigh (index));
 
         jassert (enabledParam && engineParam && volumeParam && panParam && keyLowParam && keyHighParam);
+
+        for (auto& e : engines)
+            e->attachToParameters (apvts, index);
     }
 
     void Layer::prepare (double sampleRate, int maximumBlockSize)

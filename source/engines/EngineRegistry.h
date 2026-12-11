@@ -1,5 +1,6 @@
 #pragma once
 
+#include <juce_audio_processors/juce_audio_processors.h>
 #include "Engine.h"
 #include <memory>
 
@@ -16,4 +17,7 @@ namespace CrazyDiamondMachine::EngineRegistry
 
     /** Creates the engine at the given index. Not real-time safe (allocates). */
     std::unique_ptr<Engine> createEngine (int index);
+
+    /** Adds every engine's own parameters for one layer (called before the APVTS exists). */
+    void addParameters (juce::AudioProcessorValueTreeState::ParameterLayout& layout, int layerIndex);
 }

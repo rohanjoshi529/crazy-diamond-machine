@@ -1,7 +1,8 @@
-﻿#pragma once
+#pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
+#include "ui/EngineParamsPanel.h"
 
 namespace CrazyDiamondMachine
 {
@@ -55,6 +56,9 @@ namespace CrazyDiamondMachine
         juce::Label masterLabel;
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> masterAttachment;
         std::array<std::unique_ptr<LayerPanel>, PluginProcessor::numLayers> layerPanels;
+
+        juce::TabbedComponent engineTabs { juce::TabbedButtonBar::TabsAtTop };
+        std::array<EngineParamsPanel*, PluginProcessor::numLayers> engineParamPanels {}; // owned by engineTabs
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)
     };

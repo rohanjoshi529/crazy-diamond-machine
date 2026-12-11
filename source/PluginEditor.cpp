@@ -1,6 +1,7 @@
-﻿#include "PluginEditor.h"
+#include "PluginEditor.h"
 #include "AboutBox.h"
 #include "engines/EngineRegistry.h"
+#include "engines/AnalogEngine.h"
 
 namespace CrazyDiamondMachine
 {
@@ -105,7 +106,19 @@ namespace CrazyDiamondMachine
             addAndMakeVisible (*layerPanels[(size_t) i]);
         }
 
-        setSize (760, 420);
+        for (int i = 0; i < PluginProcessor::numLayers; ++i)
+        {
+            auto* panel = new EngineParamsPanel (pluginProcessor.getState(), AnalogEngine::paramIdPrefix (i),
+                                                 "Layer " + juce::String (i + 1) + " Analog ");
+            auto* viewport = new juce::Viewport();
+            viewport->setViewedComponent (panel, true);
+            viewport->setScrollBarsShown (true, false);
+            engineParamPanels[(size_t) i] = panel;
+            engineTabs.addTab ("Layer " + juce::String (i + 1) + " Analog", Colours::panel, viewport, true);
+        }
+        addAndMakeVisible (engineTabs);
+
+        setSize (980, 820);
     }
 
     PluginEditor::~PluginEditor() = default;
@@ -129,8 +142,15 @@ namespace CrazyDiamondMachine
         titleLabel.setBounds (header);
 
         area.reduce (8, 8);
-        const int h = area.getHeight() / PluginProcessor::numLayers;
         for (auto& panel : layerPanels)
-            panel->setBounds (area.removeFromTop (h));
+            panel->setBounds (area.removeFromTop (120));
+
+        area.removeFromTop (8);
+        engineTabs.setBounds (area);
+
+        const int panelWidth = juce::jmax (100, area.getWidth() - 16);
+        for (auto* panel : engineParamPanels)
+            if (panel != nullptr)
+                panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
     }
 }

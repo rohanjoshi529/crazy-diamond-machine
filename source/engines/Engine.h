@@ -2,6 +2,8 @@
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
+namespace juce { class AudioProcessorValueTreeState; }
+
 namespace CrazyDiamondMachine
 {
     /**
@@ -18,6 +20,12 @@ namespace CrazyDiamondMachine
 
         /** Human-readable name shown in the engine selector. */
         virtual juce::String getName() const = 0;
+
+        /**
+            Caches pointers to this engine's own parameters (registered through
+            EngineRegistry::addParameters). Called once on the message thread.
+        */
+        virtual void attachToParameters (juce::AudioProcessorValueTreeState&, int /*layerIndex*/) {}
 
         /** Called before playback starts. Allocation is allowed here. */
         virtual void prepare (double sampleRate, int maximumBlockSize) = 0;
