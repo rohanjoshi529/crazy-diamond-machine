@@ -138,7 +138,7 @@ TEST_CASE ("Filters ring down to silence below self-oscillation", "[filter]")
         LadderFilter f;
         f.setSampleRate (sr);
         f.setType (type);
-        f.setResonance (0.9f);
+        f.setResonance (0.85f); // loop gain clearly below 4 for every model
         f.setCutoff (cutoff);
 
         Rng rng (3);

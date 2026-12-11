@@ -91,11 +91,13 @@ namespace CrazyDiamondMachine::Analog
 
                 case FilterType::Arp:
                 {
-                    const float k = 4.2f * resonance;
+                    const float k = 4.4f * resonance;
                     hpState += hpCoeff * (x - hpState); // thin out the lows before the ladder
                     const float u = (x - hpState) * (1.0f + 3.0f * drive);
                     const float y4 = (G4 * u + S) / (1.0f + k * G4);
-                    in = 1.5f * fastTanh (u * 0.6667f) - softClip (k * y4); // input stage clips, loop clips
+                    // Input stage clips; the resonance loop clips with headroom (bounded to +/-2),
+                    // so self-oscillation is strong but can never run away.
+                    in = 1.5f * fastTanh (u * 0.6667f) - 2.0f * fastTanh (0.5f * k * y4);
                     outGain = 1.0f;
                     break;
                 }
