@@ -154,7 +154,7 @@ namespace CrazyDiamondMachine::Tapes
 
             int octave = 0;
             while (j < upper.length() && juce::CharacterFunctions::isDigit (upper[j]))
-                octave = octave * 10 + (upper[j++] - '0');
+                octave = octave * 10 + (int) (upper[j++] - '0');
             if (negative)
                 octave = -octave;
 
@@ -163,7 +163,7 @@ namespace CrazyDiamondMachine::Tapes
                 continue;
 
             static const int semitone[] = { 9, 11, 0, 2, 4, 5, 7 }; // A B C D E F G
-            const int note = (octave + 1) * 12 + semitone[c - 'A'] + accidental;
+            const int note = (octave + 1) * 12 + semitone[(int) (c - 'A')] + accidental;
             if (note >= 0 && note <= 127)
                 found = note;
         }
@@ -178,7 +178,7 @@ namespace CrazyDiamondMachine::Tapes
             if (! juce::CharacterFunctions::isDigit (upper[i])) { ++i; continue; }
             int value = 0;
             while (i < upper.length() && juce::CharacterFunctions::isDigit (upper[i]))
-                value = std::min (100000, value * 10 + (upper[i++] - '0'));
+                value = std::min (100000, value * 10 + (int) (upper[i++] - '0'));
             last = value;
         }
 
