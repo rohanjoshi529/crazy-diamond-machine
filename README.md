@@ -3,6 +3,7 @@
 A multi-engine synth instrument (VST3, AU, Standalone). Two layer slots each run an engine with its own volume, pan and key range, so you can stack or split sounds. Engines:
 
 - **Analog**: a virtual-analog subtractive synth with three models. **MINI** has 3 oscillators, a 24 dB ladder filter, mono/legato and glide. **ARP** has a brighter 4-pole filter, sync, PWM and a Pro Soloist aftertouch mode. **PROPHET** is 5-10 voice poly with poly-mod, unison and per-voice slop. All three share 2 LFOs, wheel, aftertouch and velocity routing, adjustable bend range, and an Age knob for analog drift.
+- **EMS**: a VCS3 / Synthi AKS-style engine with 3 oscillators, noise, a ring modulator, a gritty 18 dB diode filter, a trapezoid envelope and a spring reverb. A pin matrix routes any source to any destination. It also has an automatable XY joystick (mappable to MIDI CCs) and a 16-step sequencer. The sequencer syncs to the host and can play the engine with no MIDI input. Turn on **Seq On**; **Seq Run** chooses Free, Host Play or Key Held, and with Key Transpose on, a played key transposes the pattern.
 - **Sine Test**: a plain sine for checking signal flow.
 
 ## Download

@@ -61,12 +61,19 @@ namespace CrazyDiamondMachine
 
     //==============================================================================
     EngineParamsPanel::EngineParamsPanel (juce::AudioProcessorValueTreeState& state, const juce::String& idPrefix,
-                                          const juce::String& namePrefixToStrip)
+                                          const juce::String& namePrefixToStrip,
+                                          const juce::StringArray& excludeIdSubstrings)
     {
         for (auto* p : state.processor.getParameters())
         {
             auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (p);
             if (ranged == nullptr || ! ranged->paramID.startsWith (idPrefix))
+                continue;
+
+            bool excluded = false;
+            for (const auto& sub : excludeIdSubstrings)
+                excluded = excluded || ranged->paramID.contains (sub);
+            if (excluded)
                 continue;
 
             auto name = ranged->getName (64);

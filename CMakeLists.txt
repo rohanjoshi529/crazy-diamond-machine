@@ -46,7 +46,10 @@ target_sources(CrazyDiamondMachine PRIVATE
     source/engines/SineEngine.cpp
     source/engines/AnalogEngine.cpp
     source/dsp/analog/AnalogSynth.cpp
-    source/ui/EngineParamsPanel.cpp)
+    source/engines/EmsEngine.cpp
+    source/dsp/ems/EmsSynth.cpp
+    source/ui/EngineParamsPanel.cpp
+    source/ui/EmsPanel.cpp)
 
 target_include_directories(CrazyDiamondMachine PRIVATE source)
 
@@ -86,7 +89,9 @@ if (CDM_BUILD_TESTS)
         tests/FilterTests.cpp
         tests/OscillatorTests.cpp
         tests/AnalogSynthTests.cpp
-        source/dsp/analog/AnalogSynth.cpp)
+        tests/EmsTests.cpp
+        source/dsp/analog/AnalogSynth.cpp
+        source/dsp/ems/EmsSynth.cpp)
 
     target_include_directories(Tests PRIVATE source)
     target_compile_definitions(Tests PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)

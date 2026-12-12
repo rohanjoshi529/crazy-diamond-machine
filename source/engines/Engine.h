@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_basics/juce_audio_basics.h>
+#include "dsp/Transport.h"
 
 namespace juce { class AudioProcessorValueTreeState; }
 
@@ -32,6 +33,9 @@ namespace CrazyDiamondMachine
 
         /** Silence all voices immediately (e.g. when the engine is swapped out). Real-time safe. */
         virtual void reset() = 0;
+
+        /** Host tempo/position for the next render() call (ppq already offset to its sample 0). */
+        virtual void setTransport (const Transport&) {}
 
         /**
             Renders numSamples samples, ADDING into buffer channels starting at sample 0.

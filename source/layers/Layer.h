@@ -47,10 +47,12 @@ namespace CrazyDiamondMachine
             and ADDS the result into output. Only MIDI events inside that range are used.
             numSamples must be <= getMaxChunkSize(). Real-time safe.
         */
-        void process (juce::AudioBuffer<float>& output, int startSample, int numSamples, const juce::MidiBuffer& midi);
+        void process (juce::AudioBuffer<float>& output, int startSample, int numSamples,
+                      const juce::MidiBuffer& midi, const Transport& transport);
 
     private:
         const int index;
+        double preparedSampleRate = 44100.0;
         std::vector<std::unique_ptr<Engine>> engines;
         int currentEngine = 0;
         bool wasEnabled = true;

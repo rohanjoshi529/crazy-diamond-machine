@@ -77,6 +77,23 @@ namespace CrazyDiamondMachine
         if (maxChunkSize <= 0 || numSamples <= 0)
             return;
 
+        // Host tempo and song position (getPosition() is a plain value query: real-time safe).
+        Transport transport;
+        if (auto* playHead = getPlayHead())
+        {
+            if (const auto position = playHead->getPosition())
+            {
+                if (const auto bpm = position->getBpm())
+                    transport.bpm = *bpm;
+                if (const auto ppq = position->getPpqPosition())
+                {
+                    transport.ppqPosition = *ppq;
+                    transport.hasPpq = true;
+                }
+                transport.isPlaying = position->getIsPlaying();
+            }
+        }
+
         // Hosts may occasionally send blocks larger than announced: process in chunks
         // that fit the pre-allocated layer buffers instead of reallocating.
         for (int start = 0; start < numSamples; start += maxChunkSize)
@@ -84,7 +101,7 @@ namespace CrazyDiamondMachine
             const int num = juce::jmin (maxChunkSize, numSamples - start);
 
             for (auto& layer : layers)
-                layer->process (buffer, start, num, midi);
+                layer->process (buffer, start, num, midi, transport);
         }
 
         masterGain.setTargetValue (juce::Decibels::decibelsToGain (masterVolumeParam->load(), -60.0f));

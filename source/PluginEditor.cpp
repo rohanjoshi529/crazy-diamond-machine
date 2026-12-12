@@ -115,6 +115,13 @@ namespace CrazyDiamondMachine
             viewport->setScrollBarsShown (true, false);
             engineParamPanels[(size_t) i] = panel;
             engineTabs.addTab ("Layer " + juce::String (i + 1) + " Analog", Colours::panel, viewport, true);
+
+            auto* ems = new EmsPanel (pluginProcessor.getState(), i);
+            auto* emsViewport = new juce::Viewport();
+            emsViewport->setViewedComponent (ems, true);
+            emsViewport->setScrollBarsShown (true, false);
+            emsPanels[(size_t) i] = ems;
+            engineTabs.addTab ("Layer " + juce::String (i + 1) + " EMS", Colours::panel, emsViewport, true);
         }
         addAndMakeVisible (engineTabs);
 
@@ -150,6 +157,10 @@ namespace CrazyDiamondMachine
 
         const int panelWidth = juce::jmax (100, area.getWidth() - 16);
         for (auto* panel : engineParamPanels)
+            if (panel != nullptr)
+                panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
+
+        for (auto* panel : emsPanels)
             if (panel != nullptr)
                 panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
     }

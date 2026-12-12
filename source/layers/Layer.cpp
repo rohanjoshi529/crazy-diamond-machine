@@ -77,6 +77,7 @@ namespace CrazyDiamondMachine
     void Layer::prepare (double sampleRate, int maximumBlockSize)
     {
         const int blockSize = juce::jmax (1, maximumBlockSize);
+        preparedSampleRate = sampleRate > 0.0 ? sampleRate : 44100.0;
 
         scratch.setSize (2, blockSize, false, true, false);
         layerMidi.ensureSize (4096);
@@ -96,7 +97,8 @@ namespace CrazyDiamondMachine
             e->reset();
     }
 
-    void Layer::process (juce::AudioBuffer<float>& output, int startSample, int numSamples, const juce::MidiBuffer& midi)
+    void Layer::process (juce::AudioBuffer<float>& output, int startSample, int numSamples,
+                         const juce::MidiBuffer& midi, const Transport& transport)
     {
         if (enabledParam == nullptr || numSamples <= 0 || numSamples > scratch.getNumSamples())
             return;
@@ -152,7 +154,14 @@ namespace CrazyDiamondMachine
 
         // Render the engine into the layer's own scratch buffer.
         scratch.clear (0, numSamples);
-        engines[(size_t) currentEngine]->render (scratch, layerMidi, numSamples);
+        // Transport for this chunk: advance the song position to the chunk's first sample.
+        Transport chunkTransport = transport;
+        if (chunkTransport.hasPpq)
+            chunkTransport.ppqPosition += startSample / preparedSampleRate * chunkTransport.bpm / 60.0;
+
+        auto& engine = *engines[(size_t) currentEngine];
+        engine.setTransport (chunkTransport);
+        engine.render (scratch, layerMidi, numSamples);
 
         // Volume + equal-power pan.
         const float gain  = juce::Decibels::decibelsToGain (volumeParam->load(), -60.0f);

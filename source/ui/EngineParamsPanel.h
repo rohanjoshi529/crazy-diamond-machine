@@ -15,7 +15,8 @@ namespace CrazyDiamondMachine
     {
     public:
         EngineParamsPanel (juce::AudioProcessorValueTreeState& state, const juce::String& idPrefix,
-                           const juce::String& namePrefixToStrip);
+                           const juce::String& namePrefixToStrip,
+                           const juce::StringArray& excludeIdSubstrings = {});
         ~EngineParamsPanel() override;
 
         int getHeightForWidth (int width) const;
