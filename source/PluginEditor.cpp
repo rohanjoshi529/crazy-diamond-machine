@@ -130,6 +130,14 @@ namespace CrazyDiamondMachine
             tapesViewport->setScrollBarsShown (true, false);
             tapesPanels[(size_t) i] = tapes;
             engineTabs.addTab ("Layer " + juce::String (i + 1) + " Tapes", Colours::panel, tapesViewport, true);
+
+            auto* combo = new EngineParamsPanel (pluginProcessor.getState(), ComboKeysEngine::paramIdPrefix (i),
+                                                 "Layer " + juce::String (i + 1) + " Combo Keys ");
+            auto* comboViewport = new juce::Viewport();
+            comboViewport->setViewedComponent (combo, true);
+            comboViewport->setScrollBarsShown (true, false);
+            comboPanels[(size_t) i] = combo;
+            engineTabs.addTab ("Layer " + juce::String (i + 1) + " Combo", Colours::panel, comboViewport, true);
         }
         addAndMakeVisible (engineTabs);
 
@@ -173,6 +181,10 @@ namespace CrazyDiamondMachine
                 panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
 
         for (auto* panel : tapesPanels)
+            if (panel != nullptr)
+                panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
+
+        for (auto* panel : comboPanels)
             if (panel != nullptr)
                 panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
     }

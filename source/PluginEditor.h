@@ -5,6 +5,7 @@
 #include "ui/EngineParamsPanel.h"
 #include "ui/EmsPanel.h"
 #include "ui/TapesPanel.h"
+#include "engines/ComboKeysEngine.h"
 
 namespace CrazyDiamondMachine
 {
@@ -63,6 +64,7 @@ namespace CrazyDiamondMachine
         std::array<EngineParamsPanel*, PluginProcessor::numLayers> engineParamPanels {}; // owned by engineTabs
         std::array<EmsPanel*, PluginProcessor::numLayers> emsPanels {};                   // owned by engineTabs
         std::array<TapesPanel*, PluginProcessor::numLayers> tapesPanels {};               // owned by engineTabs
+        std::array<EngineParamsPanel*, PluginProcessor::numLayers> comboPanels {};        // owned by engineTabs
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)
     };
