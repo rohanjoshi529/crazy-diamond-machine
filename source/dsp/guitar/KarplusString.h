@@ -39,6 +39,7 @@ namespace CrazyDiamondMachine::Guitar
             buffer.assign (size, 0.0f);
             mask = size - 1;
             excitation.assign ((size_t) (sampleRate / minFrequency) + 8, 0.0f);
+            scratch.assign (excitation.size(), 0.0f);
             reset();
         }
 
@@ -75,24 +76,20 @@ namespace CrazyDiamondMachine::Guitar
             const int n = std::clamp ((int) std::lround (period), 2, (int) excitation.size());
             const float c = 0.08f + 0.92f * std::clamp (brightness, 0.0f, 1.0f);
 
-            float state = 0.0f, mean = 0.0f;
+            float state = 0.0f;
             for (int i = 0; i < n; ++i)
             {
                 state += c * (rng.bipolar() - state);
-                excitation[(size_t) i] = state;
-                mean += state;
+                scratch[(size_t) i] = state;
             }
-            mean /= (float) n;
 
-            // Pick-position comb: e[i] - e[i - M], done backwards in place.
+            // Pick-position comb, circular over the period (the loop repeats it): e[i] - e[i - M].
+            // A pick at 1/k of the string cancels every kth harmonic. The result has zero mean.
             const int m = std::clamp ((int) std::lround (std::clamp (pickPosition, 0.02f, 0.5f) * n), 1, n - 1);
-            for (int i = n - 1; i >= m; --i)
-                excitation[(size_t) i] -= excitation[(size_t) (i - m)];
-
             float peak = 1.0e-6f;
             for (int i = 0; i < n; ++i)
             {
-                excitation[(size_t) i] -= mean;
+                excitation[(size_t) i] = scratch[(size_t) i] - scratch[(size_t) ((i - m + n) % n)];
                 peak = std::max (peak, std::abs (excitation[(size_t) i]));
             }
 
@@ -157,7 +154,7 @@ namespace CrazyDiamondMachine::Guitar
         }
 
         double sampleRate = 44100.0;
-        std::vector<float> buffer, excitation;
+        std::vector<float> buffer, excitation, scratch;
         size_t mask = 0;
         size_t writeIndex = 0;
 
