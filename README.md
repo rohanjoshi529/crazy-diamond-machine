@@ -11,7 +11,30 @@ A multi-engine synth instrument (VST3, AU, Standalone). Two layer slots each run
   - **COMBO**: a 9-drawbar organ with single-trigger percussion and key click.
 
   LOWREY and SOLINA use a divide-down tone bank like the originals, so every octave is phase-locked and the vibrato moves all keys together.
+- **Guitar**: a keyboard-played electric lead aimed at the "Shine On You Crazy Diamond" tone. A physically modelled string (Strat-style pickups, pick position, string damping, a touch of body resonance) runs through a compressor, light overdrive or fuzz, a clean-loud British valve amp, a 4x12 cabinet filter, tape echo and reverb. Two buttons on the Layer N Guitar tab load the sub-presets: **Shine On** (compressed neck pickup, long echo, big reverb; also the default) and **Wish You Were Here** (cleaner and drier). See [Playing the Guitar engine](#playing-the-guitar-engine).
 - **Sine Test**: a plain sine for checking signal flow.
+
+## Playing the Guitar engine
+
+It plays one note at a time, like a lead line:
+
+- **Slides:** overlap notes (hold the old key while pressing the new one) and the pitch slides with no new pick. Detached notes are picked. Set **Pick Mode** to Always Pick to pick every note.
+- **Bends:** use the pitch wheel. The bend range is ±2 by default and goes up to ±12 (**Bend Range**). For whole-step bends, set it to 2 and push the wheel all the way.
+- **Vibrato:** the mod wheel and aftertouch add finger vibrato. It bends upward from the note, as a guitarist's does.
+- **Feedback:** hold a note and after **Bloom Time** it swells into sustained feedback, by default at the octave (**Bloom Harmonic**).
+- **Echo:** for the slow 4-note theme, use **Shine On** and let the notes ring into the echo. **Echo Sync** locks the delay to your DAW tempo.
+
+### Limits
+
+This engine is an approximation. Keep these limits in mind:
+
+- **One string, one note at a time.** It plays no chords, strums, double-stops or unison bends. Notes don't ring on across strings, and one note can't sustain under another.
+- **Keys aren't frets.** A guitarist chooses which string a note is played on, and the same pitch sounds different on each. Here every note comes from the same model.
+- **No real picking hand.** You can't control pick attack, palm muting, pinch harmonics, string noise or how hard each note is plucked, beyond velocity.
+- **Bends and vibrato come from the wheels**, so they won't feel the way pushing a string does. Practice on the wheel helps more than anything.
+- **The amp, cabinet and echo are simplified filter-and-saturation models** built from scratch. They're not captures of real equipment, and the cabinet is a filter, not an impulse response.
+- **The feedback is a stand-in.** It drives the string from its own motion rather than modelling a real amp and speaker in the room, so it blooms reliably but more evenly than real feedback.
+- **The tone hasn't been tuned against the record by ear.** Treat the presets as a starting point and adjust Drive, Middle, Presence and the echo to taste.
 
 ## Download
 

@@ -138,6 +138,13 @@ namespace CrazyDiamondMachine
             comboViewport->setScrollBarsShown (true, false);
             comboPanels[(size_t) i] = combo;
             engineTabs.addTab ("Layer " + juce::String (i + 1) + " Combo", Colours::panel, comboViewport, true);
+
+            auto* guitar = new GuitarPanel (pluginProcessor.getState(), i);
+            auto* guitarViewport = new juce::Viewport();
+            guitarViewport->setViewedComponent (guitar, true);
+            guitarViewport->setScrollBarsShown (true, false);
+            guitarPanels[(size_t) i] = guitar;
+            engineTabs.addTab ("Layer " + juce::String (i + 1) + " Guitar", Colours::panel, guitarViewport, true);
         }
         addAndMakeVisible (engineTabs);
 
@@ -185,6 +192,10 @@ namespace CrazyDiamondMachine
                 panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
 
         for (auto* panel : comboPanels)
+            if (panel != nullptr)
+                panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
+
+        for (auto* panel : guitarPanels)
             if (panel != nullptr)
                 panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
     }

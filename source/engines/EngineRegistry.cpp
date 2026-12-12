@@ -4,13 +4,14 @@
 #include "EmsEngine.h"
 #include "TapesEngine.h"
 #include "ComboKeysEngine.h"
+#include "GuitarEngine.h"
 
 namespace CrazyDiamondMachine::EngineRegistry
 {
     juce::StringArray getEngineNames()
     {
         // Append only. Index == stored parameter value.
-        return { "Sine Test", "Analog", "EMS", "Tapes", "Combo Keys" };
+        return { "Sine Test", "Analog", "EMS", "Tapes", "Combo Keys", "Guitar" };
     }
 
     int getNumEngines()
@@ -26,6 +27,7 @@ namespace CrazyDiamondMachine::EngineRegistry
             case 2:  return std::make_unique<EmsEngine>();
             case 3:  return std::make_unique<TapesEngine>();
             case 4:  return std::make_unique<ComboKeysEngine>();
+            case 5:  return std::make_unique<GuitarEngine>();
             case 0:
             default: return std::make_unique<SineEngine>();
         }
@@ -37,5 +39,6 @@ namespace CrazyDiamondMachine::EngineRegistry
         EmsEngine::addParameters (layout, layerIndex);
         TapesEngine::addParameters (layout, layerIndex);
         ComboKeysEngine::addParameters (layout, layerIndex);
+        GuitarEngine::addParameters (layout, layerIndex);
     }
 }
