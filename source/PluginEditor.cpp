@@ -122,6 +122,14 @@ namespace CrazyDiamondMachine
             emsViewport->setScrollBarsShown (true, false);
             emsPanels[(size_t) i] = ems;
             engineTabs.addTab ("Layer " + juce::String (i + 1) + " EMS", Colours::panel, emsViewport, true);
+
+            auto* tapesEngine = dynamic_cast<TapesEngine*> (pluginProcessor.getLayer (i).getEngine (3)); // registry index 3
+            auto* tapes = new TapesPanel (pluginProcessor.getState(), i, tapesEngine);
+            auto* tapesViewport = new juce::Viewport();
+            tapesViewport->setViewedComponent (tapes, true);
+            tapesViewport->setScrollBarsShown (true, false);
+            tapesPanels[(size_t) i] = tapes;
+            engineTabs.addTab ("Layer " + juce::String (i + 1) + " Tapes", Colours::panel, tapesViewport, true);
         }
         addAndMakeVisible (engineTabs);
 
@@ -161,6 +169,10 @@ namespace CrazyDiamondMachine
                 panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
 
         for (auto* panel : emsPanels)
+            if (panel != nullptr)
+                panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
+
+        for (auto* panel : tapesPanels)
             if (panel != nullptr)
                 panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
     }

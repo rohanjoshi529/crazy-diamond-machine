@@ -97,6 +97,12 @@ namespace CrazyDiamondMachine
             e->reset();
     }
 
+    void Layer::onStateRestored()
+    {
+        for (auto& e : engines)
+            e->onStateRestored();
+    }
+
     void Layer::process (juce::AudioBuffer<float>& output, int startSample, int numSamples,
                          const juce::MidiBuffer& midi, const Transport& transport)
     {

@@ -39,6 +39,15 @@ namespace CrazyDiamondMachine
         void prepare (double sampleRate, int maximumBlockSize);
         void reset();
 
+        /** Message thread: tells every engine the plugin state was replaced. */
+        void onStateRestored();
+
+        /** Message thread: the engine at a registry index (nullptr if out of range). */
+        Engine* getEngine (int engineIndex) const noexcept
+        {
+            return engineIndex >= 0 && engineIndex < (int) engines.size() ? engines[(size_t) engineIndex].get() : nullptr;
+        }
+
         /** The longest chunk process() can handle in one call (== prepared block size). */
         int getMaxChunkSize() const noexcept { return scratch.getNumSamples(); }
 

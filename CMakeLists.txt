@@ -48,8 +48,12 @@ target_sources(CrazyDiamondMachine PRIVATE
     source/dsp/analog/AnalogSynth.cpp
     source/engines/EmsEngine.cpp
     source/dsp/ems/EmsSynth.cpp
+    source/engines/TapesEngine.cpp
+    source/dsp/tapes/TapesSynth.cpp
+    source/dsp/tapes/TapeSampleLibrary.cpp
     source/ui/EngineParamsPanel.cpp
-    source/ui/EmsPanel.cpp)
+    source/ui/EmsPanel.cpp
+    source/ui/TapesPanel.cpp)
 
 target_include_directories(CrazyDiamondMachine PRIVATE source)
 
@@ -90,14 +94,18 @@ if (CDM_BUILD_TESTS)
         tests/OscillatorTests.cpp
         tests/AnalogSynthTests.cpp
         tests/EmsTests.cpp
+        tests/TapesTests.cpp
         source/dsp/analog/AnalogSynth.cpp
-        source/dsp/ems/EmsSynth.cpp)
+        source/dsp/ems/EmsSynth.cpp
+        source/dsp/tapes/TapesSynth.cpp
+        source/dsp/tapes/TapeSampleLibrary.cpp)
 
     target_include_directories(Tests PRIVATE source)
     target_compile_definitions(Tests PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
 
     target_link_libraries(Tests PRIVATE
         juce::juce_audio_basics
+        juce::juce_audio_formats
         Catch2::Catch2WithMain
         juce::juce_recommended_config_flags)
 

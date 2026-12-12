@@ -131,7 +131,11 @@ namespace CrazyDiamondMachine
     {
         if (auto xml = getXmlFromBinary (data, sizeInBytes))
             if (xml->hasTagName (apvts.state.getType()))
+            {
                 apvts.replaceState (juce::ValueTree::fromXml (*xml));
+                for (auto& layer : layers)
+                    layer->onStateRestored();
+            }
     }
 }
 

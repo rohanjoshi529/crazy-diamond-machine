@@ -45,6 +45,7 @@ namespace CrazyDiamondMachine
         void setStateInformation (const void* data, int sizeInBytes) override;
 
         juce::AudioProcessorValueTreeState& getState() noexcept { return apvts; }
+        Layer& getLayer (int layerIndex) noexcept { return *layers[(size_t) layerIndex]; }
 
     private:
         static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();

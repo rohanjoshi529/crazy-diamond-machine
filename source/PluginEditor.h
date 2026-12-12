@@ -4,6 +4,7 @@
 #include "PluginProcessor.h"
 #include "ui/EngineParamsPanel.h"
 #include "ui/EmsPanel.h"
+#include "ui/TapesPanel.h"
 
 namespace CrazyDiamondMachine
 {
@@ -61,6 +62,7 @@ namespace CrazyDiamondMachine
         juce::TabbedComponent engineTabs { juce::TabbedButtonBar::TabsAtTop };
         std::array<EngineParamsPanel*, PluginProcessor::numLayers> engineParamPanels {}; // owned by engineTabs
         std::array<EmsPanel*, PluginProcessor::numLayers> emsPanels {};                   // owned by engineTabs
+        std::array<TapesPanel*, PluginProcessor::numLayers> tapesPanels {};               // owned by engineTabs
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)
     };

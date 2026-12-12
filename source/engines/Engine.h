@@ -28,6 +28,9 @@ namespace CrazyDiamondMachine
         */
         virtual void attachToParameters (juce::AudioProcessorValueTreeState&, int /*layerIndex*/) {}
 
+        /** Called on the message thread after the plugin state has been replaced (e.g. a project loaded). */
+        virtual void onStateRestored() {}
+
         /** Called before playback starts. Allocation is allowed here. */
         virtual void prepare (double sampleRate, int maximumBlockSize) = 0;
 
