@@ -245,6 +245,8 @@ namespace CrazyDiamondMachine::Fx
 
         void process (float inLeft, float inRight, float& outLeft, float& outRight) noexcept
         {
+            if (spacing < 0.0)
+                spacing = targetSpacing; // after a reset: start at the set spacing, no sweep up from zero
             spacing += (targetSpacing - spacing) * (3.0 / sampleRate * 2.0); // drum speed glides (~0.17 s)
             wowPhase += 0.9 / sampleRate;
             wowPhase -= std::floor (wowPhase);
