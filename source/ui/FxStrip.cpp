@@ -9,7 +9,7 @@ namespace CrazyDiamondMachine
         unit ("Phaser", "phaser", { knob ("phaser_mix", "Mix"), knob ("phaser_rate", "Rate"), knob ("phaser_depth", "Depth"), knob ("phaser_feedback", "Feedback") }, 2);
         unit ("Rotary", "rotary", { knob ("rotary_mix", "Mix"), control ("rotary_fast", "Fast"), knob ("rotary_drive", "Drive"),
                                     knob ("rotary_balance", "Horn/Drum"), knob ("rotary_spread", "Spread"), nullptr }, 3);
-        unit ("Chorus", "chorus", { knob ("chorus_mix", "Mix"), nullptr }, 1);
+        unit ("Chorus", "chorus", { knob ("chorus_mix", "Mix") }, 2);
         unit ("Echo", "echo", { knob ("echo_mix", "Mix"), knob ("echo_heads", "Heads"), knob ("echo_sync", "Sync"), knob ("echo_time", "Spacing"),
                                 knob ("echo_swell", "Swell"), knob ("echo_tone", "Tone"), knob ("echo_wow", "Wow"), nullptr }, 4);
         unit ("Spring", "spring", { knob ("spring_mix", "Mix"), knob ("spring_decay", "Decay"), knob ("spring_tone", "Tone"), nullptr }, 2);

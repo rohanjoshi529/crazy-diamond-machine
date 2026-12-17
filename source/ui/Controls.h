@@ -41,6 +41,8 @@ namespace CrazyDiamondMachine
         void setCompact (bool);
         /** Cap colour for the EMS knob style. */
         void setCapColour (juce::Colour);
+        /** Colour of the value line (default: the theme accent), for knobs on coloured bodies such as pedals. */
+        void setValueColour (juce::Colour);
         /** Replaces the value text (e.g. note names for key ranges). */
         void setValueFormatter (std::function<juce::String (double)>);
 
@@ -52,6 +54,7 @@ namespace CrazyDiamondMachine
         juce::Slider slider;
         juce::String caption;
         bool stepped = false, compact = false, hovering = false;
+        std::optional<juce::Colour> valueColour;
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
     };
 

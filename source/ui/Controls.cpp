@@ -375,6 +375,12 @@ namespace CrazyDiamondMachine
         repaint();
     }
 
+    void Knob::setValueColour (juce::Colour colour)
+    {
+        valueColour = colour;
+        repaint();
+    }
+
     void Knob::setCapColour (juce::Colour colour)
     {
         slider.getProperties().set (VintageLookAndFeel::capColourProperty, (juce::int64) colour.getARGB());
@@ -409,7 +415,7 @@ namespace CrazyDiamondMachine
         drawCaption (g, caption, text.removeFromTop (lineHeight), theme.text);
 
         if (stepped || showsValue())
-            drawCaption (g, slider.getTextFromValue (slider.getValue()), text, theme.accent.withAlpha (showsValue() ? 1.0f : 0.8f), 11.0f);
+            drawCaption (g, slider.getTextFromValue (slider.getValue()), text, valueColour.value_or (theme.accent).withAlpha (showsValue() ? 1.0f : 0.8f), 11.0f);
     }
 
     void Knob::resized()

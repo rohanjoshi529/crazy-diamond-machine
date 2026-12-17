@@ -274,6 +274,7 @@ namespace CrazyDiamondMachine
 
         for (int percent = 75; percent <= 200; percent += 25)
             scaleBox.addItem (juce::String (percent) + "%", percent);
+        showScale (1.0f);
         scaleBox.setTooltip ("Window size, from 75% to 200%. You can also drag the bottom-right corner.");
         scaleBox.onChange = [this]
         {

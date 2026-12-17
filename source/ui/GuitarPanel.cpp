@@ -54,7 +54,11 @@ namespace CrazyDiamondMachine
 
         auto* s = section (title, columns);
         for (auto* k : knobs)
+        {
+            if (auto* knobControl = dynamic_cast<Knob*> (k))
+                knobControl->setValueColour (juce::Colour (0xfff6ead0)); // readable on every pedal colour
             s->add (k);
+        }
         s->add (footswitch);
 
         s->background = [colour, title, theme] (juce::Graphics& g, juce::Rectangle<float> r)
