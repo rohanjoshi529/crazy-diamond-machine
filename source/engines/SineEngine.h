@@ -27,11 +27,17 @@ namespace CrazyDiamondMachine
             juce::uint32 age = 0;
             juce::ADSR envelope;
 
-            bool isActive() const noexcept { return envelope.isActive(); }
+            // Voice stealing: the old note fades out over a few ms, then the pending note starts.
+            int stealFade = 0;
+            int pendingNote = -1;
+            float pendingVelocity = 0.0f;
+
+            bool isActive() const noexcept { return envelope.isActive() || stealFade > 0; }
         };
 
         void handleMidiEvent (const juce::uint8* data, int numBytes);
         void noteOn (int note, float velocity);
+        void startVoice (Voice&, int note, float velocity);
         void noteOff (int note);
         void renderVoices (juce::AudioBuffer<float>& buffer, int startSample, int numSamples);
 
@@ -39,5 +45,6 @@ namespace CrazyDiamondMachine
         std::array<Voice, numVoices> voices;
         double sampleRate = 44100.0;
         juce::uint32 voiceCounter = 0;
+        int stealFadeSamples = 144;
     };
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dsp/Denormals.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -68,16 +69,16 @@ namespace CrazyDiamondMachine::Ems
                 {
                     const float y = a * x + tank.apX[i] - a * tank.apY[i];
                     tank.apX[i] = x;
-                    tank.apY[i] = y;
+                    tank.apY[i] = Dsp::flushTiny (y);
                     x = y;
                 }
 
                 const float delayed = tank.buffer[(size_t) tank.writePos];
-                tank.buffer[(size_t) tank.writePos] = x;
+                tank.buffer[(size_t) tank.writePos] = Dsp::flushTiny (x);
                 if (++tank.writePos >= tank.length)
                     tank.writePos = 0;
 
-                tank.damp += dampCoeff * (delayed - tank.damp);
+                tank.damp = Dsp::flushTiny (tank.damp + dampCoeff * (delayed - tank.damp));
                 tank.feedback = tank.damp * feedbackGain;
                 outs[t] = delayed;
             }

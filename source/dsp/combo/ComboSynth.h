@@ -48,10 +48,16 @@ namespace CrazyDiamondMachine::Combo
             float guitarLp = 0.0f;      // LOWREY guitar pluck filter state
             std::array<float, 5> decays {}; // LOWREY percussive-stop envelopes (+ guitar tone)
             std::array<double, Combo::numDrawbars> phases {}; // COMBO
+
+            // Voice stealing: the old note fades out over a few ms, then the pending note starts.
+            int stealFade = 0;
+            int pendingNote = -1;
+            float pendingPerc = 0.0f;
         };
 
         void handleMidi (const juce::uint8* data, int numBytes);
         void noteOn (int note);
+        void startVoice (Voice& v, int note, float perc);
         void noteOff (int note);
         void renderRange (juce::AudioBuffer<float>& buffer, int start, int end);
         void updateControl (int numSamples);
@@ -67,6 +73,7 @@ namespace CrazyDiamondMachine::Combo
         double sampleRate = 44100.0;
         std::array<Voice, maxVoices> voices;
         std::uint32_t voiceCounter = 0;
+        int stealFadeSamples = 144;
         Analog::Rng rng { 0xC0B0u };
 
         // Divide-down tone bank: master cycles count up and wrap at a power of two that

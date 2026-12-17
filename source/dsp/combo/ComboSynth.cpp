@@ -1,4 +1,5 @@
 #include "ComboSynth.h"
+#include "dsp/Denormals.h"
 #include "dsp/analog/LadderFilter.h" // fastTanh
 #include <cmath>
 
@@ -84,6 +85,7 @@ namespace CrazyDiamondMachine::Combo
     void ComboSynth::prepare (double newSampleRate, int)
     {
         sampleRate = newSampleRate > 0.0 ? newSampleRate : 44100.0;
+        stealFadeSamples = std::max (1, (int) std::lround (sampleRate * 0.003));
 
         for (int pc = 0; pc < 12; ++pc)
             masterBaseInc[(size_t) pc] = 440.0 * std::exp2 ((topOctaveNote + pc - 69) / 12.0) / sampleRate;
@@ -99,6 +101,8 @@ namespace CrazyDiamondMachine::Combo
         {
             v.active = v.held = false;
             v.note = -1;
+            v.stealFade = 0;
+            v.pendingNote = -1;
         }
         for (auto& f : sectionFilters)
             f.reset();
@@ -195,17 +199,43 @@ namespace CrazyDiamondMachine::Combo
         }
 
         auto& v = *target;
-        const bool restart = ! (v.active && v.note == note);
+        v.age = ++voiceCounter;
+        const float perc = anyHeld ? 0.0f : 1.0f;
+
+        if (v.active && v.stealFade <= 0 && v.note == note && model != Model::Lowrey)
+        {
+            // The same key again on a sustained model: it simply keeps sounding.
+            v.held = true;
+            return;
+        }
+
+        if (v.active)
+        {
+            // Taking over a sounding voice (or re-striking a LOWREY percussive stop):
+            // fade the old note out first so nothing jumps, then start the new one.
+            if (v.stealFade <= 0)
+                v.stealFade = stealFadeSamples;
+            v.pendingNote = note;
+            v.pendingPerc = perc;
+            v.held = true;
+            return;
+        }
+
+        startVoice (v, note, perc);
+    }
+
+    void ComboSynth::startVoice (Voice& v, int note, float perc)
+    {
         v.note = note;
         v.active = v.held = true;
-        v.age = ++voiceCounter;
         v.time = 0.0;
-        if (restart)
-            v.gate = 0.0f;
-        v.perc = anyHeld ? 0.0f : 1.0f;
+        v.gate = 0.0f;
+        v.perc = perc;
         v.click = 1.0f;
         v.guitarLp = 0.0f;
         v.decays.fill (1.0f);
+        v.stealFade = 0;
+        v.pendingNote = -1;
         for (auto& p : v.phases)
             p = rng.unipolar(); // free-running tonewheels: random phase at key-down
     }
@@ -213,11 +243,18 @@ namespace CrazyDiamondMachine::Combo
     void ComboSynth::noteOff (int note)
     {
         for (auto& v : voices)
-            if (v.held && v.note == note)
+        {
+            if (v.stealFade > 0 && v.pendingNote == note)
+            {
+                v.pendingNote = -1; // released before it started: the voice just fades out
+                v.held = false;
+            }
+            else if (v.held && v.note == note && v.stealFade <= 0)
             {
                 v.held = false;
                 v.click = std::max (v.click, 0.4f); // release click on the organ contacts
             }
+        }
     }
 
     //==============================================================================
@@ -288,7 +325,7 @@ namespace CrazyDiamondMachine::Combo
         const float f8 = nyquistFade (i8), f4 = nyquistFade (i4), f2 = nyquistFade (i2), f1 = nyquistFade (i1);
 
         for (size_t i = 0; i < decayMul.size(); ++i)
-            v.decays[i] *= decayMul[i];
+            v.decays[i] = Dsp::flushTiny (v.decays[i] * decayMul[i]);
 
         const float flute = (sine (p8) * f8 + 0.08f * sine (p4) * f4);
         const float harpsichord = (0.6f * blepPulse (p4, i4, 0.12) * f4 + 0.4f * blepPulse (p8, i8, 0.25) * f8) * v.decays[Harpsichord];
@@ -297,7 +334,7 @@ namespace CrazyDiamondMachine::Combo
         // Guitar: a plucked saw whose brightness falls quickly after the attack.
         const float guitarHz = 500.0f + 5000.0f * v.decays[GuitarTone];
         const float guitarCoeff = std::min (1.0f, 6.2831853f * guitarHz / (float) sampleRate);
-        v.guitarLp += guitarCoeff * (blepSaw (p8, i8) * f8 - v.guitarLp);
+        v.guitarLp = Dsp::flushTiny (v.guitarLp + guitarCoeff * (blepSaw (p8, i8) * f8 - v.guitarLp));
         const float guitar = v.guitarLp * v.decays[Guitar];
 
         const float musicBox = (sine (p2) * f2 + 0.3f * sine (p1) * f1) * v.decays[MusicBox];
@@ -355,12 +392,12 @@ namespace CrazyDiamondMachine::Combo
             const float volume = toBool (params.percSoft) ? 0.18f : 0.35f;
             out += sine (v.phases[k]) * v.perc * volume * nyquistFade (f * drawbarHarmonics[k]);
         }
-        v.perc *= percMul;
+        v.perc = Dsp::flushTiny (v.perc * percMul);
 
         if (v.click > 1.0e-4f)
         {
             out += rng.bipolar() * v.click * std::clamp (params.keyClick, 0.0f, 1.0f) * 0.25f;
-            v.click *= clickMul;
+            v.click = Dsp::flushTiny (v.click * clickMul);
         }
 
         return out;
@@ -396,10 +433,22 @@ namespace CrazyDiamondMachine::Combo
                 if (! v.active)
                     continue;
 
-                if (v.held)
+                if (v.stealFade > 0)
+                {
+                    v.gate = std::max (0.0f, v.gate - 1.0f / (float) stealFadeSamples);
+                    if (--v.stealFade == 0 || v.gate <= 0.0f)
+                    {
+                        v.stealFade = 0;
+                        if (v.pendingNote >= 0)
+                            startVoice (v, v.pendingNote, v.pendingPerc);
+                        else
+                            v.active = v.held = false;
+                    }
+                }
+                else if (v.held)
                     v.gate = std::min (1.0f, v.gate + attackStep);
                 else
-                    v.gate *= releaseMul;
+                    v.gate = Dsp::flushTiny (v.gate * releaseMul);
 
                 v.time += 1.0 / sampleRate;
 
@@ -446,7 +495,7 @@ namespace CrazyDiamondMachine::Combo
                 {
                     // Brilliance: tilt around 1.5 kHz
                     const float tilt = std::clamp (params.lwBrilliance, -1.0f, 1.0f);
-                    toneLp += toneCoeff * (mono - toneLp);
+                    toneLp = Dsp::flushTiny (toneLp + toneCoeff * (mono - toneLp));
                     mono = tilt < 0.0f ? mono + (toneLp - mono) * -tilt : mono + (mono - toneLp) * tilt;
                 }
                 else

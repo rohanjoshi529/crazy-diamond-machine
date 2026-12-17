@@ -55,7 +55,7 @@ namespace CrazyDiamondMachine::Fx
     void FxChain::updateControl (int numSamples) noexcept
     {
         for (auto& [t, s] : smoothPairs)
-            *s = firstUpdate ? *t : *s + (*t - *s) * controlCoeff;
+            *s = firstUpdate || std::abs (*t - *s) < 1.0e-6f ? *t : *s + (*t - *s) * controlCoeff; // lands exactly (no denormal crawl)
 
         // Switches are not smoothed here: the effects glide them (rotor inertia, head gains).
         smooth.rotaryFast = target.rotaryFast;

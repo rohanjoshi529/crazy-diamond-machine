@@ -8,6 +8,7 @@ namespace CrazyDiamondMachine
     void SineEngine::prepare (double newSampleRate, int)
     {
         sampleRate = newSampleRate > 0.0 ? newSampleRate : 44100.0;
+        stealFadeSamples = juce::jmax (1, juce::roundToInt (sampleRate * 0.003));
 
         for (auto& v : voices)
         {
@@ -26,6 +27,8 @@ namespace CrazyDiamondMachine
             v.note = -1;
             v.held = false;
             v.phase = 0.0;
+            v.stealFade = 0;
+            v.pendingNote = -1;
         }
     }
 
@@ -95,22 +98,46 @@ namespace CrazyDiamondMachine
                     target = &v;
         }
 
-        target->note = note;
-        target->held = true;
         target->age = ++voiceCounter;
-        target->level = 0.2f * velocity;
-        target->phase = 0.0;
-        target->phaseDelta = juce::MathConstants<double>::twoPi
-                             * juce::MidiMessage::getMidiNoteInHertz (note) / sampleRate;
-        target->envelope.reset();
-        target->envelope.noteOn();
+
+        if (target->isActive())
+        {
+            // Stealing a sounding voice: fade it out first, then start the new note.
+            if (target->stealFade <= 0)
+                target->stealFade = stealFadeSamples;
+            target->pendingNote = note;
+            target->pendingVelocity = velocity;
+            target->held = true;
+            return;
+        }
+
+        startVoice (*target, note, velocity);
+    }
+
+    void SineEngine::startVoice (Voice& v, int note, float velocity)
+    {
+        v.note = note;
+        v.held = true;
+        v.level = 0.2f * velocity;
+        v.phase = 0.0;
+        v.phaseDelta = juce::MathConstants<double>::twoPi
+                       * juce::MidiMessage::getMidiNoteInHertz (note) / sampleRate;
+        v.stealFade = 0;
+        v.pendingNote = -1;
+        v.envelope.reset();
+        v.envelope.noteOn();
     }
 
     void SineEngine::noteOff (int note)
     {
         for (auto& v : voices)
         {
-            if (v.held && v.note == note)
+            if (v.stealFade > 0 && v.pendingNote == note)
+            {
+                v.pendingNote = -1; // released before it started: the voice just fades out
+                v.held = false;
+            }
+            else if (v.held && v.note == note && v.stealFade <= 0)
             {
                 v.held = false;
                 v.envelope.noteOff();
@@ -129,7 +156,11 @@ namespace CrazyDiamondMachine
 
             for (int i = 0; i < numSamples; ++i)
             {
-                const float sample = (float) std::sin (v.phase) * v.level * v.envelope.getNextSample();
+                float gain = v.level * v.envelope.getNextSample();
+                if (v.stealFade > 0)
+                    gain *= (float) v.stealFade / (float) stealFadeSamples;
+
+                const float sample = (float) std::sin (v.phase) * gain;
 
                 v.phase += v.phaseDelta;
                 if (v.phase >= juce::MathConstants<double>::twoPi)
@@ -137,6 +168,14 @@ namespace CrazyDiamondMachine
 
                 for (int ch = 0; ch < numChannels; ++ch)
                     buffer.addSample (ch, startSample + i, sample);
+
+                if (v.stealFade > 0 && --v.stealFade == 0)
+                {
+                    if (v.pendingNote >= 0)
+                        startVoice (v, v.pendingNote, v.pendingVelocity);
+                    else
+                        v.envelope.reset();
+                }
 
                 if (! v.isActive())
                 {

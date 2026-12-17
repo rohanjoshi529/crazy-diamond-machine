@@ -1,4 +1,5 @@
 #include "EmsSynth.h"
+#include "dsp/Denormals.h"
 #include <cmath>
 
 namespace CrazyDiamondMachine::Ems
@@ -272,7 +273,7 @@ namespace CrazyDiamondMachine::Ems
                 seqGateOpen = false;
             }
 
-            seqCv += 0.05f * (std::clamp (params.stepFilter[currentStep], 0.0f, 1.0f) - seqCv);
+            seqCv = Dsp::flushTiny (seqCv + 0.05f * (std::clamp (params.stepFilter[currentStep], 0.0f, 1.0f) - seqCv));
         }
 
         // --- Pitch ---------------------------------------------------------------
@@ -317,8 +318,8 @@ namespace CrazyDiamondMachine::Ems
 
         const float env = envelope.next();
 
-        joyX += 0.002f * (joyTargetX - joyX);
-        joyY += 0.002f * (joyTargetY - joyY);
+        joyX = Dsp::flushTiny (joyX + 0.002f * (joyTargetX - joyX));
+        joyY = Dsp::flushTiny (joyY + 0.002f * (joyTargetY - joyY));
 
         const float sources[numSources] = { o1, o2, o3, noise, env, joyX, joyY, o1 * o2, seqRunning ? seqCv : 0.0f };
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dsp/Denormals.h"
 #include "dsp/analog/LadderFilter.h" // fastTanh
 #include "dsp/guitar/Biquad.h"
 #include <algorithm>
@@ -70,10 +71,10 @@ namespace CrazyDiamondMachine::Fx
             {
                 const float y = s.a * v + s.x1[i] - s.a * s.y1[i];
                 s.x1[i] = v;
-                s.y1[i] = y;
+                s.y1[i] = Dsp::flushTiny (y);
                 v = y;
             }
-            s.feedback = fastTanh (v);
+            s.feedback = Dsp::flushTiny (fastTanh (v));
             return 0.5f * (x + v); // the notches come from summing with the dry path
         }
 
@@ -153,8 +154,8 @@ namespace CrazyDiamondMachine::Fx
             hornPhase += hornRate / sampleRate;  hornPhase -= std::floor (hornPhase);
             drumPhase += drumRate / sampleRate;  drumPhase -= std::floor (drumPhase);
 
-            for (auto& b : hornBuffer) b[writeIndex] = high;
-            for (auto& b : drumBuffer) b[writeIndex] = low;
+            for (auto& b : hornBuffer) b[writeIndex] = Dsp::flushTiny (high);
+            for (auto& b : drumBuffer) b[writeIndex] = Dsp::flushTiny (low);
 
             float out[2];
             for (size_t m = 0; m < 2; ++m)
@@ -264,7 +265,7 @@ namespace CrazyDiamondMachine::Fx
             }
 
             const float loop = fastTanh (loopLp.process (loopHp.process (sum)) * feedback);
-            buffer[writeIndex] = fastTanh (0.5f * (inLeft + inRight) + loop);
+            buffer[writeIndex] = Dsp::flushTiny (fastTanh (0.5f * (inLeft + inRight) + loop));
             writeIndex = (writeIndex + 1) % buffer.size();
 
             // Odd heads lean left, even heads lean right.
@@ -334,7 +335,7 @@ namespace CrazyDiamondMachine::Fx
         void process (float inLeft, float inRight, float& outLeft, float& outRight) noexcept
         {
             // Pre-delay
-            preDelay[(size_t) preDelayPos] = 0.5f * (inLeft + inRight);
+            preDelay[(size_t) preDelayPos] = Dsp::flushTiny (0.5f * (inLeft + inRight));
             int readPos = preDelayPos - preDelaySamples;
             if (readPos < 0)
                 readPos += (int) preDelay.size();
@@ -347,7 +348,7 @@ namespace CrazyDiamondMachine::Fx
                 auto& d = diffusers[i];
                 const float delayed = d[(size_t) diffuserPos[i]];
                 const float v = x + 0.6f * delayed;
-                d[(size_t) diffuserPos[i]] = v;
+                d[(size_t) diffuserPos[i]] = Dsp::flushTiny (v);
                 x = delayed - 0.6f * v;
                 diffuserPos[i] = (diffuserPos[i] + 1) % (int) d.size();
             }
@@ -358,7 +359,7 @@ namespace CrazyDiamondMachine::Fx
                 int rp = linePos[i] - lengths[i];
                 if (rp < 0)
                     rp += (int) lines[i].size();
-                damp[i] += dampCoeff * (lines[i][(size_t) rp] - damp[i]);
+                damp[i] = Dsp::flushTiny (damp[i] + dampCoeff * (lines[i][(size_t) rp] - damp[i]));
                 out[i] = damp[i] * gains[i];
             }
 
@@ -378,7 +379,7 @@ namespace CrazyDiamondMachine::Fx
             for (size_t i = 0; i < numLines; ++i)
             {
                 // Mono feed (after pre-delay and diffusion); alternate signs decorrelate the sides.
-                lines[i][(size_t) linePos[i]] = h[i] * norm + ((i & 1) ? -0.4f : 0.4f) * x;
+                lines[i][(size_t) linePos[i]] = Dsp::flushTiny (h[i] * norm + ((i & 1) ? -0.4f : 0.4f) * x);
                 linePos[i] = (linePos[i] + 1) % (int) lines[i].size();
             }
 

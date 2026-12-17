@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dsp/Denormals.h"
 #include "dsp/analog/LadderFilter.h" // fastTanh
 #include <algorithm>
 #include <array>
@@ -68,7 +69,7 @@ namespace CrazyDiamondMachine::Ems
             {
                 const float v = (in - state) * G;
                 const float y = v + state;
-                state = y + v;
+                state = Dsp::flushTiny (y + v);
                 in = y;
             }
 

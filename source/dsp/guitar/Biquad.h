@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dsp/Denormals.h"
 #include <algorithm>
 #include <cmath>
 
@@ -70,8 +71,8 @@ namespace CrazyDiamondMachine::Guitar
         float process (float x) noexcept
         {
             const float y = c0 * x + s1;
-            s1 = c1 * x - d1 * y + s2;
-            s2 = c2 * x - d2 * y;
+            s1 = Dsp::flushTiny (c1 * x - d1 * y + s2);
+            s2 = Dsp::flushTiny (c2 * x - d2 * y);
             return y;
         }
 
@@ -87,6 +88,6 @@ namespace CrazyDiamondMachine::Guitar
     {
         float r = 0.999f, x1 = 0.0f, y1 = 0.0f;
         void prepare (double sampleRate) noexcept { r = (float) std::exp (-2.0 * 3.14159265358979 * 10.0 / sampleRate); x1 = y1 = 0.0f; }
-        float process (float x) noexcept { const float y = x - x1 + r * y1; x1 = x; y1 = y; return y; }
+        float process (float x) noexcept { const float y = x - x1 + r * y1; x1 = x; y1 = Dsp::flushTiny (y); return y1; }
     };
 }

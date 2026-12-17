@@ -130,12 +130,15 @@ The factory presets are starting points voiced from the instruments' general cha
 
 Builds come from GitHub Actions; nothing needs compiling locally.
 
-1. Open the repository's **Actions** tab and pick the latest green **Build and Test** run.
-2. Under **Artifacts**, download `CrazyDiamondMachine-Windows` or `CrazyDiamondMachine-macOS`. `UI-Screenshots-Windows` and `UI-Screenshots-macOS` hold pictures of every page, rendered by the tests.
+**Releases** (recommended): open the repository's **Releases** page and download `CrazyDiamondMachine-<version>-Windows.zip` or `CrazyDiamondMachine-<version>-macOS.zip` from the latest release. Each zip holds the plugins and this README.
+
+**Latest build:** open the **Actions** tab, pick the latest green **Build and Test** run, and download `CrazyDiamondMachine-Windows` or `CrazyDiamondMachine-macOS` under **Artifacts**. That download contains the same kind of zip, named with the commit (`dev-<commit>`). `UI-Screenshots-Windows` and `UI-Screenshots-macOS` hold pictures of every page, rendered by the tests.
+
+To publish a release, set the version in `CMakeLists.txt` (`project(... VERSION x.y.z)`), commit, then push a matching tag: `git tag v1.0.0` and `git push origin v1.0.0`. CI builds both platforms, publishes the release, then downloads the published zips and validates the plugin inside them. A tag that doesn't match the CMake version fails the build.
 
 ## Install on Windows
 
-1. Unzip `CrazyDiamondMachine-Windows.zip`.
+1. Unzip `CrazyDiamondMachine-<version>-Windows.zip` (from an Actions artifact, unzip the download first, then the zip inside it).
 2. Copy `Crazy Diamond Machine.vst3` (the whole folder) to `C:\Program Files\Common Files\VST3\`.
 3. Rescan plugins in your DAW. It shows up as an instrument from the vendor **R.J.**
 4. Standalone: run `Crazy Diamond Machine.exe` from anywhere.
@@ -144,7 +147,7 @@ If Windows SmartScreen warns about the unsigned app, choose **More info → Run 
 
 ## Install on macOS
 
-1. Unzip the artifact, then unzip the `CrazyDiamondMachine-macOS.zip` inside it (double-click, or `ditto -x -k CrazyDiamondMachine-macOS.zip .`).
+1. Unzip `CrazyDiamondMachine-<version>-macOS.zip` (double-click, or `ditto -x -k CrazyDiamondMachine-<version>-macOS.zip .`). From an Actions artifact, unzip the download first, then the zip inside it.
 2. Copy the plugins:
    - `Crazy Diamond Machine.vst3` → `~/Library/Audio/Plug-Ins/VST3/`
    - `Crazy Diamond Machine.component` → `~/Library/Audio/Plug-Ins/Components/`

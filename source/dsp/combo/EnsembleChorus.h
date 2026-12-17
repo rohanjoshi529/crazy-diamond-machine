@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dsp/Denormals.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -35,7 +36,7 @@ namespace CrazyDiamondMachine::Combo
         void process (float in, float amount, float& left, float& right) noexcept
         {
             const auto size = (int) buffer.size();
-            buffer[(size_t) writeIndex] = in;
+            buffer[(size_t) writeIndex] = Dsp::flushTiny (in);
 
             slowPhase += 0.63 / sampleRate;  slowPhase -= std::floor (slowPhase);
             fastPhase += 5.9 / sampleRate;   fastPhase -= std::floor (fastPhase);
@@ -63,8 +64,8 @@ namespace CrazyDiamondMachine::Combo
 
             const float wetL = lines[0] + 0.7f * lines[1];
             const float wetR = lines[2] + 0.7f * lines[1];
-            bbdL += bbdCoeff * (wetL - bbdL);
-            bbdR += bbdCoeff * (wetR - bbdR);
+            bbdL = Dsp::flushTiny (bbdL + bbdCoeff * (wetL - bbdL));
+            bbdR = Dsp::flushTiny (bbdR + bbdCoeff * (wetR - bbdR));
 
             const float a = std::clamp (amount, 0.0f, 1.0f);
             // Wet lines sum to ~1.7x: scale so a full ensemble keeps roughly the dry loudness.

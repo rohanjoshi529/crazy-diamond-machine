@@ -39,6 +39,15 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Check the tag matches the project version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION=$(sed -n 's/^project(CrazyDiamondMachine VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the version in CMakeLists.txt ($VERSION)"
+            exit 1
+          fi
+
       - name: Configure
         run: cmake -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE="$BUILD_TYPE" ${{ matrix.cmake-extra }}
 
@@ -98,20 +107,21 @@ jobs:
         run: |
           "$PLUGINVAL" --strictness-level 10 --verbose --validate-in-process --timeout-ms 600000 --validate "$VST3_PATH"
 
-      - name: Package (Windows)
-        if: runner.os == 'Windows'
+      - name: Package
         run: |
-          mkdir -p dist
-          cp -R "$VST3_PATH" dist/
-          cp "$STANDALONE_PATH" dist/
-
-      - name: Package (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          # Zip with ditto so bundle symlinks and executable bits survive the artifact upload.
+          # One zip per platform with the plugins and the README. Tag builds are named by the tag.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="$GITHUB_REF_NAME"; else VERSION="dev-${GITHUB_SHA::7}"; fi
           mkdir -p staging dist
-          cp -R "$VST3_PATH" "$AU_PATH" "$STANDALONE_PATH" staging/
-          ditto -c -k --sequesterRsrc staging "dist/CrazyDiamondMachine-macOS.zip"
+          cp README.md staging/
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp -R "$VST3_PATH" "$STANDALONE_PATH" staging/
+            (cd staging && 7z a -tzip "../dist/CrazyDiamondMachine-$VERSION-Windows.zip" . > /dev/null)
+          else
+            # ditto keeps bundle symlinks and executable bits.
+            cp -R "$VST3_PATH" "$AU_PATH" "$STANDALONE_PATH" staging/
+            ditto -c -k --sequesterRsrc staging "dist/CrazyDiamondMachine-$VERSION-macOS.zip"
+          fi
+          ls -l dist
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -119,3 +129,94 @@ jobs:
           name: CrazyDiamondMachine-${{ matrix.name }}
           path: dist/
           if-no-files-found: error
+
+  release:
+    # A tag like v1.0.0 publishes the zips built above as a GitHub Release.
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the build zips
+        uses: actions/download-artifact@v4
+        with:
+          pattern: CrazyDiamondMachine-*
+          path: release
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l release
+          cat > notes.md <<NOTES
+          Crazy Diamond Machine $GITHUB_REF_NAME: a multi-engine vintage synth (VST3, AU and Standalone).
+
+          - **Windows**: \`CrazyDiamondMachine-$GITHUB_REF_NAME-Windows.zip\` (VST3 and Standalone, 64-bit)
+          - **macOS**: \`CrazyDiamondMachine-$GITHUB_REF_NAME-macOS.zip\` (VST3, AU and Standalone; Apple silicon and Intel)
+
+          Each zip includes the README with install steps. The builds are not code-signed: on macOS, see "Install on macOS" in the README.
+          NOTES
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release/*.zip --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release/*.zip --repo "$GITHUB_REPOSITORY" \
+              --title "Crazy Diamond Machine $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          fi
+
+  verify-release:
+    # Downloads the published zips like a user would, unpacks them and validates the plugin inside.
+    name: Verify release (${{ matrix.name }})
+    needs: release
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: macOS
+            os: macos-latest
+    steps:
+      - name: Download from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern "*-${{ matrix.name }}.zip" --dir download
+          ls -l download
+
+      - name: Unpack and check the contents
+        run: |
+          mkdir unpacked
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z x download/*.zip -ounpacked > /dev/null
+            BINARY="unpacked/$PRODUCT_NAME.vst3/Contents/x86_64-win/$PRODUCT_NAME.vst3"
+            test -f "unpacked/$PRODUCT_NAME.exe"
+          else
+            ditto -x -k download/*.zip unpacked
+            BINARY="unpacked/$PRODUCT_NAME.vst3/Contents/MacOS/$PRODUCT_NAME"
+            lipo -info "$BINARY"
+            lipo -info "unpacked/$PRODUCT_NAME.component/Contents/MacOS/$PRODUCT_NAME"
+            test -x "unpacked/$PRODUCT_NAME.app/Contents/MacOS/$PRODUCT_NAME"
+          fi
+          test -f unpacked/README.md
+          test -f "$BINARY"
+          find unpacked -maxdepth 1 | sort
+
+      - name: Download pluginval
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+            7z x pluginval.zip -opluginval
+            echo "PLUGINVAL=./pluginval/pluginval.exe" >> "$GITHUB_ENV"
+          else
+            curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+            unzip -q pluginval.zip -d pluginval
+            echo "PLUGINVAL=./pluginval/pluginval.app/Contents/MacOS/pluginval" >> "$GITHUB_ENV"
+          fi
+
+      - name: pluginval on the downloaded VST3
+        run: |
+          "$PLUGINVAL" --strictness-level 5 --validate-in-process --timeout-ms 600000 --validate "unpacked/$PRODUCT_NAME.vst3"

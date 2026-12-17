@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dsp/Denormals.h"
 #include "dsp/analog/Modulators.h" // Rng
 #include "dsp/guitar/Biquad.h"
 #include <algorithm>
@@ -39,8 +40,8 @@ namespace CrazyDiamondMachine::Rhythm
         {
             const float y = b1 * y1 + b2 * y2;
             y2 = y1;
-            y1 = y;
-            return y;
+            y1 = Dsp::flushTiny (y);
+            return y1;
         }
         void reset() noexcept { y1 = y2 = 0.0f; }
     };
@@ -51,7 +52,7 @@ namespace CrazyDiamondMachine::Rhythm
         float value = 0.0f, mul = 0.999f;
         void set (double seconds, double sampleRate) noexcept { mul = (float) std::pow (10.0, -3.0 / (std::max (0.003, seconds) * sampleRate)); }
         void trigger (float level) noexcept { value = level; }
-        float next() noexcept { const float v = value; value *= mul; return v; }
+        float next() noexcept { const float v = value; value = Dsp::flushTiny (value * mul); return v; }
     };
 
     /**

@@ -212,7 +212,12 @@ TEST_CASE ("Every parameter and state property survives save and restore", "[sta
         auto* copy = restored.getState().getParameter (ranged->paramID);
         INFO ("parameter " << ranged->paramID);
         REQUIRE (copy != nullptr);
-        CHECK (std::abs (copy->getValue() - ranged->getValue()) < 1.0e-5f);
+        // Compare real values: bools and choices store the raw value they were given but save the snapped one.
+        const float expected = ranged->convertFrom0to1 (ranged->getValue());
+        const float actual = copy->convertFrom0to1 (copy->getValue());
+        const auto& range = ranged->getNormalisableRange();
+        INFO ("expected " << expected << ", restored " << actual);
+        CHECK (std::abs (actual - expected) <= 1.0e-5f * (range.end - range.start));
         ++compared;
     }
     CHECK (compared == (int) original.getParameters().size());
@@ -456,13 +461,18 @@ namespace
         return notes;
     }
 
-    /** Checks that the waveform around an event is no rougher than the sound itself was just before. */
+    /**
+        Checks the waveform around an event is no rougher than the sound itself, either the
+        steady sound before the event or the one after it has settled. A click (a step or a
+        kink in the waveform) is rougher than both.
+    */
     void checkSmoothAround (const Host& host, juce::int64 event, juce::int64 span, const juce::String& what)
     {
         const float before = host.roughness (event - host.samples (0.12), event - 8);
+        const float after = host.roughness (event + span + host.samples (0.02), event + span + host.samples (0.12));
         const float around = host.roughness (event - 8, event + span);
-        INFO (what.toStdString() << ": roughness " << around << " around the event, " << before << " before it");
-        CHECK (around <= before * 1.25f + 0.01f);
+        INFO (what.toStdString() << ": roughness " << around << " around the event, " << before << " before it, " << after << " after it");
+        CHECK (around <= std::max (before, after) * 1.25f + 0.01f);
     }
 
     Host makeClickHost (int engine)
@@ -512,8 +522,8 @@ TEST_CASE ("Notes start and stop without clicks", "[stability][clicks]")
             checkSmoothAround (host, release, host.samples (0.05), name + " note off");
         }
 
-        // The same key again while it still sounds.
-        if (engine != rhythm)
+        // The same key again while it still sounds (a re-picked string or a drum is struck on purpose).
+        if (engine != rhythm && engine != guitar)
         {
             auto host = makeClickHost (engine);
             const auto notes = holdNotes (host, engine);
@@ -558,7 +568,7 @@ TEST_CASE ("Voice stealing is click-free", "[stability][clicks]")
         // One more key: it has to take over a sounding voice.
         const auto steal = host.now() + 9;
         host.noteOn (steal, lowest + c.voices + 1);
-        host.renderSeconds (0.15);
+        host.renderSeconds (0.3);
         checkSmoothAround (host, steal, host.samples (0.03), engineName (c.engine) + " voice steal");
     }
 }
