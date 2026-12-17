@@ -89,6 +89,7 @@ namespace CrazyDiamondMachine::Tapes
             float wowPhase = 0.0f, wowRate = 1.0f, flutterPhase = 0.0f, flutterRate = 8.0f, vibratoPhase = 0.0f;
             float tuneCents = 0.0f, levelGain = 1.0f, wobble = 1.0f;
             float hissLp = 0.0f;
+            float tapeDecayGain = 1.0f; // recording decay over the tape, at control rate
 
             double samplePosition = 0.0;
             std::array<double, 3> inc {};
@@ -114,5 +115,7 @@ namespace CrazyDiamondMachine::Tapes
 
         int controlCounter = 0;
         float toneLp = 0.0f, toneCoeff = 0.1f, hissCoeff = 0.1f;
+        double blockSpeedRatio = 1.0;  // tape Speed as a rate ratio, set per render block
+        float blockReleaseMul = 1.0f;   // per-sample release multiplier, set per render block
     };
 }

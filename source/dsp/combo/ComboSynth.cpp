@@ -25,6 +25,15 @@ namespace CrazyDiamondMachine::Combo
                     values[(size_t) i] = (float) std::sin (6.283185307179586 * i / size);
             }
 
+            /** For a phase already in [0, 1): no floor. */
+            float unit (double cycles) const noexcept
+            {
+                const double x = cycles * size;
+                const auto i = std::clamp ((int) x, 0, size - 1);
+                const auto frac = (float) (x - i);
+                return values[(size_t) i] + (values[(size_t) i + 1] - values[(size_t) i]) * frac;
+            }
+
             float operator() (double cycles) const noexcept
             {
                 const double x = (cycles - std::floor (cycles)) * size;
@@ -238,6 +247,31 @@ namespace CrazyDiamondMachine::Combo
         v.pendingNote = -1;
         for (auto& p : v.phases)
             p = rng.unipolar(); // free-running tonewheels: random phase at key-down
+
+        // Divide-down position of this key for the LOWREY footages (8', 4', 2', 1').
+        v.pitchClass = ((note % 12) + 12) % 12;
+        const int octaves = (note - (topOctaveNote + v.pitchClass)) / 12;
+        const double multipliers[4] = { 1.0, 2.0, 4.0, 8.0 };
+        for (size_t j = 0; j < 4; ++j)
+            v.lwFactor[j] = std::ldexp (multipliers[j], octaves);
+
+        updateVoicePitch (v);
+    }
+
+    void ComboSynth::updateVoicePitch (Voice& v) noexcept
+    {
+        for (size_t j = 0; j < 4; ++j)
+        {
+            v.lwInc[j] = masterBaseInc[(size_t) v.pitchClass] * pitchFactor * v.lwFactor[j];
+            v.lwFade[j] = nyquistFade (v.lwInc[j]);
+        }
+
+        const double f = 440.0 * std::exp2 ((v.note - 69) / 12.0) * pitchFactor / sampleRate;
+        for (size_t k = 0; k < (size_t) numDrawbars; ++k)
+        {
+            v.incs[k] = f * drawbarHarmonics[k];
+            v.gains[k] = drawbarAmps[k] * nyquistFade (v.incs[k]);
+        }
     }
 
     void ComboSynth::noteOff (int note)
@@ -304,6 +338,12 @@ namespace CrazyDiamondMachine::Combo
                                         ? 0.0f : std::pow (10.0f, -(8.0f - setting) * 0.15f);
         }
 
+        // Pitch moves only at control rate (vibrato, bend): refresh each sounding voice here
+        // instead of per sample.
+        for (auto& v : voices)
+            if (v.active)
+                updateVoicePitch (v);
+
         if (model == Model::Solina)
         {
             const float octaves = std::clamp (params.solTone, -1.0f, 1.0f);
@@ -316,34 +356,46 @@ namespace CrazyDiamondMachine::Combo
 
     float ComboSynth::renderLowrey (Voice& v) noexcept
     {
-        double p8, i8, p4, i4, p2, i2, p1, i1;
-        keyPhase (v.note, 1.0, p8, i8);
-        keyPhase (v.note, 2.0, p4, i4);
-        keyPhase (v.note, 4.0, p2, i2);
-        keyPhase (v.note, 8.0, p1, i1);
-
-        const float f8 = nyquistFade (i8), f4 = nyquistFade (i4), f2 = nyquistFade (i2), f1 = nyquistFade (i1);
+        // Phases come from the divide-down masters; increments and fades were cached at control rate.
+        const double* master = &masterCycles[(size_t) v.pitchClass];
+        const double p8 = frac (*master * v.lwFactor[0]), p4 = frac (*master * v.lwFactor[1]);
+        const double p2 = frac (*master * v.lwFactor[2]), p1 = frac (*master * v.lwFactor[3]);
+        const double i8 = v.lwInc[0], i4 = v.lwInc[1];
+        const float f8 = v.lwFade[0], f4 = v.lwFade[1], f2 = v.lwFade[2], f1 = v.lwFade[3];
 
         for (size_t i = 0; i < decayMul.size(); ++i)
             v.decays[i] = Dsp::flushTiny (v.decays[i] * decayMul[i]);
 
-        const float flute = (sine (p8) * f8 + 0.08f * sine (p4) * f4);
-        const float harpsichord = (0.6f * blepPulse (p4, i4, 0.12) * f4 + 0.4f * blepPulse (p8, i8, 0.25) * f8) * v.decays[Harpsichord];
-        const float vibraharp = (sine (p8) * f8 + 0.2f * sine (p2) * f2) * v.decays[Vibraharp];
+        const float fluteLevel = std::clamp (params.lwFlute, 0.0f, 1.0f);
+        const float harpsichordLevel = std::clamp (params.lwHarpsichord, 0.0f, 1.0f);
+        const float vibraharpLevel = std::clamp (params.lwVibraharp, 0.0f, 1.0f);
+        const float guitarLevel = std::clamp (params.lwGuitar, 0.0f, 1.0f);
+        const float musicBoxLevel = std::clamp (params.lwMusicBox, 0.0f, 1.0f);
 
-        // Guitar: a plucked saw whose brightness falls quickly after the attack.
-        const float guitarHz = 500.0f + 5000.0f * v.decays[GuitarTone];
-        const float guitarCoeff = std::min (1.0f, 6.2831853f * guitarHz / (float) sampleRate);
-        v.guitarLp = Dsp::flushTiny (v.guitarLp + guitarCoeff * (blepSaw (p8, i8) * f8 - v.guitarLp));
-        const float guitar = v.guitarLp * v.decays[Guitar];
+        // Only the stops that are drawn cost anything.
+        float sum = 0.0f;
+        const float s8 = (fluteLevel > 0.0f || vibraharpLevel > 0.0f) ? sine.unit (p8) * f8 : 0.0f;
 
-        const float musicBox = (sine (p2) * f2 + 0.3f * sine (p1) * f1) * v.decays[MusicBox];
+        if (fluteLevel > 0.0f)
+            sum += fluteLevel * (s8 + 0.08f * sine.unit (p4) * f4);
 
-        const float sum = std::clamp (params.lwFlute, 0.0f, 1.0f) * flute
-                        + std::clamp (params.lwHarpsichord, 0.0f, 1.0f) * harpsichord
-                        + std::clamp (params.lwVibraharp, 0.0f, 1.0f) * vibraharp
-                        + std::clamp (params.lwGuitar, 0.0f, 1.0f) * guitar
-                        + std::clamp (params.lwMusicBox, 0.0f, 1.0f) * musicBox;
+        if (harpsichordLevel > 0.0f)
+            sum += harpsichordLevel * (0.6f * blepPulse (p4, i4, 0.12) * f4 + 0.4f * blepPulse (p8, i8, 0.25) * f8) * v.decays[Harpsichord];
+
+        if (vibraharpLevel > 0.0f)
+            sum += vibraharpLevel * (s8 + 0.2f * sine.unit (p2) * f2) * v.decays[Vibraharp];
+
+        if (guitarLevel > 0.0f)
+        {
+            // Guitar: a plucked saw whose brightness falls quickly after the attack.
+            const float guitarHz = 500.0f + 5000.0f * v.decays[GuitarTone];
+            const float guitarCoeff = std::min (1.0f, 6.2831853f * guitarHz / (float) sampleRate);
+            v.guitarLp = Dsp::flushTiny (v.guitarLp + guitarCoeff * (blepSaw (p8, i8) * f8 - v.guitarLp));
+            sum += guitarLevel * v.guitarLp * v.decays[Guitar];
+        }
+
+        if (musicBoxLevel > 0.0f)
+            sum += musicBoxLevel * (sine.unit (p2) * f2 + 0.3f * sine.unit (p1) * f1) * v.decays[MusicBox];
 
         // Only percussive stops on: the voice is finished once its longest decay is.
         if (params.lwFlute < 1.0e-3f && v.decays[Vibraharp] < 1.0e-4f)
@@ -372,16 +424,16 @@ namespace CrazyDiamondMachine::Combo
 
     float ComboSynth::renderCombo (Voice& v) noexcept
     {
-        const double f = 440.0 * std::exp2 ((v.note - 69) / 12.0) * pitchFactor / sampleRate;
-
+        // Increments and drawbar gains (with the Nyquist fade) were cached at control rate.
         float sum = 0.0f;
-        for (int k = 0; k < numDrawbars; ++k)
+        for (size_t k = 0; k < (size_t) numDrawbars; ++k)
         {
-            const auto ki = (size_t) k;
-            const double inc = f * drawbarHarmonics[ki];
-            v.phases[ki] = frac (v.phases[ki] + inc);
-            if (drawbarAmps[ki] > 0.0f)
-                sum += drawbarAmps[ki] * sine (v.phases[ki]) * nyquistFade (inc);
+            double p = v.phases[k] + v.incs[k];
+            if (p >= 1.0)
+                p -= std::floor (p);
+            v.phases[k] = p;
+            if (v.gains[k] > 0.0f)
+                sum += v.gains[k] * sine.unit (p);
         }
 
         float out = sum * 0.11f;
@@ -390,7 +442,7 @@ namespace CrazyDiamondMachine::Combo
         {
             const size_t k = toInt (params.percHarmonic, 0, 1) == 0 ? 3 : 4; // 4' or 2 2/3'
             const float volume = toBool (params.percSoft) ? 0.18f : 0.35f;
-            out += sine (v.phases[k]) * v.perc * volume * nyquistFade (f * drawbarHarmonics[k]);
+            out += sine.unit (v.phases[k]) * v.perc * volume * nyquistFade (v.incs[k]);
         }
         v.perc = Dsp::flushTiny (v.perc * percMul);
 

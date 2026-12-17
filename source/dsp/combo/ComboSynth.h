@@ -53,11 +53,19 @@ namespace CrazyDiamondMachine::Combo
             int stealFade = 0;
             int pendingNote = -1;
             float pendingPerc = 0.0f;
+
+            // Pitch-dependent values, refreshed at control rate (vibrato and bend) and at note-on.
+            int pitchClass = 0;
+            std::array<double, 4> lwFactor {}, lwInc {};      // LOWREY footages 8' 4' 2' 1'
+            std::array<float, 4> lwFade {};
+            std::array<double, Combo::numDrawbars> incs {};  // COMBO tonewheels
+            std::array<float, Combo::numDrawbars> gains {};
         };
 
         void handleMidi (const juce::uint8* data, int numBytes);
         void noteOn (int note);
         void startVoice (Voice& v, int note, float perc);
+        void updateVoicePitch (Voice& v) noexcept;
         void noteOff (int note);
         void renderRange (juce::AudioBuffer<float>& buffer, int start, int end);
         void updateControl (int numSamples);

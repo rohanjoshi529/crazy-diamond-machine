@@ -13,10 +13,10 @@ Developer: **R.J.** Personal-use project.
 ## Layout
 
 - `CMakeLists.txt`: plugin identity and sources. JUCE is the git submodule in `JUCE/`.
-- `source/PluginProcessor.*`: hosts the 2 layer slots, the global effects chain (after the layers, before master volume) and master volume.
+- `source/PluginProcessor.*`: hosts the 2 layer slots, the global effects chain (after the layers, before master volume) and master volume. Preset loads go through `PresetManager::applyGate`: the processor fades the output out (5 ms), applies the preset on the message thread, resets the voices and fades back in (at once if no audio is running).
 - `source/ParameterLayout.*`: the full parameter layout (master, layers, engines, effects), shared by the processor and the preset tests.
 - `source/presets/`: `PresetManager` (factory and user presets, XML save/load, category browsing, message thread only) and `FactoryPresets.cpp` (compiled-in presets built with `Builder`; each sets only what defines its sound, everything else resets to default). Unit-tested against the real parameter layout.
-- `source/layers/Layer.*`: one slot (engine choice, volume, pan, key range for splits).
+- `source/layers/Layer.*`: one slot (engine choice, volume, pan, key range for splits). Switching engines or turning the layer off fades the outgoing engine over 10 ms before resetting it.
 - `source/engines/`: `Engine` interface, `EngineRegistry` (append-only list), engines (`SineEngine` test engine, `AnalogEngine` APVTS glue).
 - `source/dsp/analog/`: Analog engine DSP core with no APVTS: polyBLEP oscillators, MINI/ARP/PROPHET filters, envelopes, LFOs, `AnalogSynth` voices. Unit-tested.
 - `source/dsp/ems/`: EMS (VCS3 / Synthi AKS) DSP core with no APVTS: diode filter, spring reverb, trapezoid envelope, step sequencer, `EmsSynth` (pin matrix, joystick). Unit-tested.
@@ -26,6 +26,7 @@ Developer: **R.J.** Personal-use project.
 - `source/dsp/fx/`: global effects with no APVTS: `FxUnits.h` (phaser, rotary speaker, Echorec-style multi-head echo, FDN hall, gated reverb), `FxChain` (fixed order, per-effect bypass and mix, smoothed controls, click-free bypass fades; reuses `Combo::EnsembleChorus` and `Ems::SpringReverb`), parameter list in `FxParams.h`. Unit-tested.
 - `source/dsp/rhythm/`: Rhythm Box DSP core with no APVTS: `DrumKit` voices (resonators, squares, filtered noise) in `DrumVoices.h`, preset patterns and the Mama-style setup in `RhythmParams.h`, `RhythmSynth` (16-step player: Off / Host Sync / Free, swing, gated-reverb and echo sends). Unit-tested.
 - `source/dsp/Transport.h`: host tempo/position, read in `processBlock` and passed to engines via `Engine::setTransport`.
+- `source/dsp/Denormals.h`: `Dsp::flushTiny`, used on every recursive filter, feedback loop and decay so tails reach true zero even without flush-to-zero. Use it in any new feedback path (the stability tests check every engine and effect with FTZ off).
 - `source/ui/`: the vintage UI, all vector-drawn (no images, no bundled fonts).
   - `Theme.*`: per-panel colours and control styles, typefaces picked from the system (`Fonts`), shared vector art (`Art`: wood, brushed metal, screws, lamps, logo).
   - `VintageLookAndFeel.*`: knob styles (Moog, EMS, Bakelite, chicken-head, pedal, silver), buttons, menus, tooltips, scrollbars.
@@ -35,8 +36,8 @@ Developer: **R.J.** Personal-use project.
   - `MainView.*`: the whole window at its design size (1180 x 880): `TopBar` (presets via `PresetBar`, layer A/B `LayerSelector`, master, size, About), `LayerStrip`, one `LayerEnginePage` per layer, `FxStrip`. Engine pages are added in `EngineRegistry` order in `MainView.cpp`, so a new engine needs its page added there.
   - `LayerEnginePage.*`: shows the page of the engine a layer has selected, in a scroll view.
 - `source/PluginEditor.*`: scales `MainView` with a transform (75%-200%, fixed aspect, corner resizer) and hosts the tooltip window. `source/AboutBox.*`: the About box.
-- `tests/`: Catch2 unit tests for the DSP core, the parameter layout and presets, and the UI (`UiTests.cpp`: every parameter has a control and every control a tooltip, layouts stay inside their panels, and each page renders; the images are uploaded as the `UI-Screenshots-*` CI artifacts). Run by `ctest` in CI before pluginval.
-- `.github/workflows/build_and_test.yml`: Windows + macOS (universal) builds, pluginval at strictness 5, artifacts.
+- `tests/`: Catch2 unit tests for the DSP core, the parameter layout and presets, and the UI (`UiTests.cpp`: every parameter has a control and every control a tooltip, layouts stay inside their panels, and each page renders; the images are uploaded as the `UI-Screenshots-*` CI artifacts). `StabilityTests.cpp` drives the real processor: full state round trip, every engine at 44.1-192 kHz with buffers 16-2048, denormal-free tails without FTZ, and no clicks on notes, voice steals, engine / layer / preset switches. Voice stealing fades the old note (a few ms) before the new one starts. Run by `ctest -LE benchmark` in CI before pluginval; the CPU benchmark (two layers at full polyphony, budget 35% of a core per setup) is the CTest label `benchmark`.
+- `.github/workflows/build_and_test.yml`: Windows + macOS (universal) builds, unit tests, CPU benchmark, pluginval at strictness 10, a zip per platform with the README. Pushing a tag `vX.Y.Z` that matches `project(... VERSION X.Y.Z)` in `CMakeLists.txt` publishes a GitHub Release, then downloads the published zips and runs pluginval on them.
 
 ## Adding an engine
 

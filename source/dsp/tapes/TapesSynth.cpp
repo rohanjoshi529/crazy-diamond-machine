@@ -1,4 +1,5 @@
 #include "TapesSynth.h"
+#include "dsp/Denormals.h"
 #include "dsp/analog/LadderFilter.h" // fastTanh
 #include <cmath>
 
@@ -159,6 +160,7 @@ namespace CrazyDiamondMachine::Tapes
         v.tapeTime = v.noteTime = 0.0;
         v.attackPhase = 0.0f;
         v.releaseGain = 1.0f;
+        v.tapeDecayGain = 1.0f;
         v.samplePosition = 0.0;
 
         // Per-key tape condition: the same key always has the same quirks.
@@ -227,6 +229,9 @@ namespace CrazyDiamondMachine::Tapes
         for (int e = 0; e < preset.ensemble; ++e)
             v.inc[(size_t) e] = 440.0 * std::exp2 ((base + v.detune[(size_t) e] - 69.0) / 12.0) / sampleRate;
 
+        // The recording decays slowly over the tape: a control-rate gain is plenty.
+        v.tapeDecayGain = std::exp (-(float) v.tapeTime / preset.decaySeconds);
+
         // Low-pass: key tracked, with a brass-style "blat" at note start, tilted by Tone.
         const float blat = preset.blatOctaves * std::exp (-(float) v.noteTime / std::max (0.01f, preset.blatTime));
         const float octaves = preset.lowpassKeyTrack * (float) (v.note - 60) / 12.0f + blat + params.tone;
@@ -237,7 +242,7 @@ namespace CrazyDiamondMachine::Tapes
     {
         const auto& preset = getPreset (presetIndex);
         const auto dt = 1.0 / sampleRate;
-        const double speedRatio = std::exp2 (std::clamp (params.speed, -1.0f, 1.0f) * 2.0 / 12.0);
+        const double speedRatio = blockSpeedRatio; // same for every voice: computed once per block
 
         v.noteTime += dt;
         v.tapeTime += dt * speedRatio;
@@ -249,7 +254,7 @@ namespace CrazyDiamondMachine::Tapes
 
         // Key released: the tape lifts off the head.
         if (! v.held)
-            v.releaseGain *= (float) std::exp (-4.6 * dt / std::max (0.02f, params.release));
+            v.releaseGain *= blockReleaseMul;
 
         // Tape runs out: natural fade over the last part of the 8 seconds.
         float tapeEnd = 1.0f;
@@ -323,7 +328,7 @@ namespace CrazyDiamondMachine::Tapes
             v.lowpass.process (v.lowpassCoeffs, shaped, lp);
 
             // The recording itself decays slowly over the length of the tape.
-            out = lp * preset.gain * std::exp (-(float) v.tapeTime / preset.decaySeconds);
+            out = lp * preset.gain * v.tapeDecayGain; // updated at control rate
         }
 
         return out * tapeEnvelope * v.levelGain * v.velocityGain;
@@ -342,6 +347,10 @@ namespace CrazyDiamondMachine::Tapes
         const float level = std::clamp (params.level, 0.0f, 1.0f);
 
         while (start < end)
+        {
+            blockSpeedRatio = std::exp2 (std::clamp (params.speed, -1.0f, 1.0f) * 2.0 / 12.0);
+            blockReleaseMul = (float) std::exp (-4.6 / (std::max (0.02f, params.release) * sampleRate));
+        }
         {
             const int n = std::min (controlInterval, end - start);
 
@@ -367,7 +376,7 @@ namespace CrazyDiamondMachine::Tapes
 
                 // Tape saturation (bounded), then tone tilt.
                 y = Analog::fastTanh (drive * y) / drive * (1.0f + saturation);
-                toneLp += toneCoeff * (y - toneLp);
+                toneLp = Dsp::flushTiny (toneLp + toneCoeff * (y - toneLp));
                 y = tone < 0.0f ? y + (toneLp - y) * -tone : y + (y - toneLp) * tone;
                 y *= level;
 
