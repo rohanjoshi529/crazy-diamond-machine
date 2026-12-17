@@ -55,13 +55,11 @@ jobs:
         run: cmake --build "$BUILD_DIR" --config "$BUILD_TYPE" --parallel 4
 
       - name: Unit tests
-        run: ctest --test-dir "$BUILD_DIR" -C "$BUILD_TYPE" --output-on-failure
+        run: ctest --test-dir "$BUILD_DIR" -C "$BUILD_TYPE" --output-on-failure -LE benchmark
 
       - name: CPU benchmark
         # Two layers at full polyphony with every effect on; prints % of one core per setup.
-        run: |
-          TESTS=$(find "$BUILD_DIR" -type f \( -name "CrazyDiamondMachineTests" -o -name "CrazyDiamondMachineTests.exe" \) | head -1)
-          "$TESTS" "[benchmark]"
+        run: ctest --test-dir "$BUILD_DIR" -C "$BUILD_TYPE" -L benchmark -V
 
       - name: Upload UI screenshots
         # Rendered by the UI tests (tests/UiTests.cpp): one image per engine page, plus 75% and 200% sizes.

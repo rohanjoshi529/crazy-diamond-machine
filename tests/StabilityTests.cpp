@@ -241,8 +241,16 @@ TEST_CASE ("Every parameter and state property survives save and restore", "[sta
     a.addLines (first->toString());
     b.addLines (second->toString());
     juce::String difference;
+    const auto sameParam = [] (const juce::String& x, const juce::String& y)
+    {
+        // Float values may differ in the last digits after a round trip through the normalised range.
+        const auto id = [] (const juce::String& s) { return s.fromFirstOccurrenceOf ("id=\"", false, false).upToFirstOccurrenceOf ("\"", false, false); };
+        const auto value = [] (const juce::String& s) { return s.fromFirstOccurrenceOf ("value=\"", false, false).upToFirstOccurrenceOf ("\"", false, false).getDoubleValue(); };
+        return x.contains ("<PARAM ") && id (x) == id (y)
+            && std::abs (value (x) - value (y)) <= 1.0e-5 * juce::jmax (1.0, std::abs (value (x)));
+    };
     for (int i = 0; i < juce::jmax (a.size(), b.size()) && difference.isEmpty(); ++i)
-        if (a[i] != b[i])
+        if (a[i] != b[i] && ! sameParam (a[i], b[i]))
             difference = "line " + juce::String (i + 1) + ": saved \"" + a[i].trim() + "\", re-saved \"" + b[i].trim() + "\"";
     INFO (difference);
     CHECK (difference.isEmpty());

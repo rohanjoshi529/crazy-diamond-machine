@@ -175,4 +175,7 @@ if (CDM_BUILD_TESTS)
         juce::juce_recommended_config_flags)
 
     add_test(NAME UnitTests COMMAND Tests)
+    # CPU benchmark (hidden from the default Catch2 run): run with ctest -L benchmark -V.
+    add_test(NAME CpuBenchmark COMMAND Tests "[benchmark]")
+    set_tests_properties(CpuBenchmark PROPERTIES LABELS benchmark)
 endif()
