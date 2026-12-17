@@ -55,10 +55,15 @@ target_sources(CrazyDiamondMachine PRIVATE
     source/dsp/combo/ComboSynth.cpp
     source/engines/GuitarEngine.cpp
     source/dsp/guitar/GuitarSynth.cpp
+    source/engines/RhythmBoxEngine.cpp
+    source/dsp/rhythm/RhythmSynth.cpp
+    source/dsp/fx/FxChain.cpp
     source/ui/EngineParamsPanel.cpp
     source/ui/EmsPanel.cpp
     source/ui/TapesPanel.cpp
-    source/ui/GuitarPanel.cpp)
+    source/ui/GuitarPanel.cpp
+    source/ui/RhythmPanel.cpp
+    source/ui/LayerEnginePage.cpp)
 
 target_include_directories(CrazyDiamondMachine PRIVATE source)
 
@@ -102,12 +107,16 @@ if (CDM_BUILD_TESTS)
         tests/TapesTests.cpp
         tests/ComboTests.cpp
         tests/GuitarTests.cpp
+        tests/FxTests.cpp
+        tests/RhythmTests.cpp
         source/dsp/analog/AnalogSynth.cpp
         source/dsp/ems/EmsSynth.cpp
         source/dsp/tapes/TapesSynth.cpp
         source/dsp/tapes/TapeSampleLibrary.cpp
         source/dsp/combo/ComboSynth.cpp
-        source/dsp/guitar/GuitarSynth.cpp)
+        source/dsp/guitar/GuitarSynth.cpp
+        source/dsp/rhythm/RhythmSynth.cpp
+        source/dsp/fx/FxChain.cpp)
 
     target_include_directories(Tests PRIVATE source)
     target_compile_definitions(Tests PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)

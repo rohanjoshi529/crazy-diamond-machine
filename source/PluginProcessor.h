@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "layers/Layer.h"
+#include "dsp/fx/FxChain.h"
 #include <array>
 
 namespace CrazyDiamondMachine
@@ -33,7 +34,7 @@ namespace CrazyDiamondMachine
         bool acceptsMidi() const override { return true; }
         bool producesMidi() const override { return false; }
         bool isMidiEffect() const override { return false; }
-        double getTailLengthSeconds() const override { return 0.5; }
+        double getTailLengthSeconds() const override { return 8.0; } // echo and reverb tails
 
         int getNumPrograms() override { return 1; }
         int getCurrentProgram() override { return 0; }
@@ -54,6 +55,9 @@ namespace CrazyDiamondMachine
         juce::AudioProcessorValueTreeState apvts;
         std::atomic<float>* masterVolumeParam = nullptr;
         juce::SmoothedValue<float> masterGain;
+        Fx::FxChain fxChain;
+        Fx::Params fxParams;
+        std::vector<std::pair<std::atomic<float>*, float*>> fxBindings;
         int maxChunkSize = 0;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginProcessor)

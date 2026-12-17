@@ -5,8 +5,7 @@
 #include "ui/EngineParamsPanel.h"
 #include "ui/EmsPanel.h"
 #include "ui/TapesPanel.h"
-#include "engines/ComboKeysEngine.h"
-#include "ui/GuitarPanel.h"
+#include "ui/LayerEnginePage.h"
 
 namespace CrazyDiamondMachine
 {
@@ -62,11 +61,7 @@ namespace CrazyDiamondMachine
         std::array<std::unique_ptr<LayerPanel>, PluginProcessor::numLayers> layerPanels;
 
         juce::TabbedComponent engineTabs { juce::TabbedButtonBar::TabsAtTop };
-        std::array<EngineParamsPanel*, PluginProcessor::numLayers> engineParamPanels {}; // owned by engineTabs
-        std::array<EmsPanel*, PluginProcessor::numLayers> emsPanels {};                   // owned by engineTabs
-        std::array<TapesPanel*, PluginProcessor::numLayers> tapesPanels {};               // owned by engineTabs
-        std::array<EngineParamsPanel*, PluginProcessor::numLayers> comboPanels {};        // owned by engineTabs
-        std::array<GuitarPanel*, PluginProcessor::numLayers> guitarPanels {};             // owned by engineTabs
+        EngineParamsPanel* effectsPanel = nullptr; // owned by engineTabs (inside its viewport)
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)
     };

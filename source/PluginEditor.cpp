@@ -2,6 +2,10 @@
 #include "AboutBox.h"
 #include "engines/EngineRegistry.h"
 #include "engines/AnalogEngine.h"
+#include "engines/ComboKeysEngine.h"
+#include "engines/TapesEngine.h"
+#include "ui/GuitarPanel.h"
+#include "ui/RhythmPanel.h"
 
 namespace CrazyDiamondMachine
 {
@@ -106,46 +110,51 @@ namespace CrazyDiamondMachine
             addAndMakeVisible (*layerPanels[(size_t) i]);
         }
 
+        // One tab per layer, showing the selected engine's page, plus the global effects.
+        auto& state = pluginProcessor.getState();
         for (int i = 0; i < PluginProcessor::numLayers; ++i)
         {
-            auto* panel = new EngineParamsPanel (pluginProcessor.getState(), AnalogEngine::paramIdPrefix (i),
-                                                 "Layer " + juce::String (i + 1) + " Analog ");
-            auto* viewport = new juce::Viewport();
-            viewport->setViewedComponent (panel, true);
-            viewport->setScrollBarsShown (true, false);
-            engineParamPanels[(size_t) i] = panel;
-            engineTabs.addTab ("Layer " + juce::String (i + 1) + " Analog", Colours::panel, viewport, true);
+            auto* page = new LayerEnginePage (state, i);
+            const juce::String layerName = "Layer " + juce::String (i + 1) + " ";
 
-            auto* ems = new EmsPanel (pluginProcessor.getState(), i);
-            auto* emsViewport = new juce::Viewport();
-            emsViewport->setViewedComponent (ems, true);
-            emsViewport->setScrollBarsShown (true, false);
-            emsPanels[(size_t) i] = ems;
-            engineTabs.addTab ("Layer " + juce::String (i + 1) + " EMS", Colours::panel, emsViewport, true);
+            // Index order = EngineRegistry order.
+            auto sine = std::make_unique<juce::Label> ("", "Sine Test has no controls: it plays a plain sine for checking signal flow.");
+            page->addEnginePage (std::move (sine), [] (int) { return 40; });
 
-            auto* tapesEngine = dynamic_cast<TapesEngine*> (pluginProcessor.getLayer (i).getEngine (3)); // registry index 3
-            auto* tapes = new TapesPanel (pluginProcessor.getState(), i, tapesEngine);
-            auto* tapesViewport = new juce::Viewport();
-            tapesViewport->setViewedComponent (tapes, true);
-            tapesViewport->setScrollBarsShown (true, false);
-            tapesPanels[(size_t) i] = tapes;
-            engineTabs.addTab ("Layer " + juce::String (i + 1) + " Tapes", Colours::panel, tapesViewport, true);
+            auto analog = std::make_unique<EngineParamsPanel> (state, AnalogEngine::paramIdPrefix (i), layerName + "Analog ");
+            auto* analogPtr = analog.get();
+            page->addEnginePage (std::move (analog), [analogPtr] (int w) { return analogPtr->getHeightForWidth (w); });
 
-            auto* combo = new EngineParamsPanel (pluginProcessor.getState(), ComboKeysEngine::paramIdPrefix (i),
-                                                 "Layer " + juce::String (i + 1) + " Combo Keys ");
-            auto* comboViewport = new juce::Viewport();
-            comboViewport->setViewedComponent (combo, true);
-            comboViewport->setScrollBarsShown (true, false);
-            comboPanels[(size_t) i] = combo;
-            engineTabs.addTab ("Layer " + juce::String (i + 1) + " Combo", Colours::panel, comboViewport, true);
+            auto ems = std::make_unique<EmsPanel> (state, i);
+            auto* emsPtr = ems.get();
+            page->addEnginePage (std::move (ems), [emsPtr] (int w) { return emsPtr->getHeightForWidth (w); });
 
-            auto* guitar = new GuitarPanel (pluginProcessor.getState(), i);
-            auto* guitarViewport = new juce::Viewport();
-            guitarViewport->setViewedComponent (guitar, true);
-            guitarViewport->setScrollBarsShown (true, false);
-            guitarPanels[(size_t) i] = guitar;
-            engineTabs.addTab ("Layer " + juce::String (i + 1) + " Guitar", Colours::panel, guitarViewport, true);
+            auto* tapesEngine = dynamic_cast<TapesEngine*> (pluginProcessor.getLayer (i).getEngine (3));
+            auto tapes = std::make_unique<TapesPanel> (state, i, tapesEngine);
+            auto* tapesPtr = tapes.get();
+            page->addEnginePage (std::move (tapes), [tapesPtr] (int w) { return tapesPtr->getHeightForWidth (w); });
+
+            auto combo = std::make_unique<EngineParamsPanel> (state, ComboKeysEngine::paramIdPrefix (i), layerName + "Combo Keys ");
+            auto* comboPtr = combo.get();
+            page->addEnginePage (std::move (combo), [comboPtr] (int w) { return comboPtr->getHeightForWidth (w); });
+
+            auto guitar = std::make_unique<GuitarPanel> (state, i);
+            auto* guitarPtr = guitar.get();
+            page->addEnginePage (std::move (guitar), [guitarPtr] (int w) { return guitarPtr->getHeightForWidth (w); });
+
+            auto rhythm = std::make_unique<RhythmPanel> (state, i);
+            auto* rhythmPtr = rhythm.get();
+            page->addEnginePage (std::move (rhythm), [rhythmPtr] (int w) { return rhythmPtr->getHeightForWidth (w); });
+
+            engineTabs.addTab ("Layer " + juce::String (i + 1), Colours::panel, page, true);
         }
+
+        effectsPanel = new EngineParamsPanel (state, "fx_", "FX ");
+        auto* effectsViewport = new juce::Viewport();
+        effectsViewport->setViewedComponent (effectsPanel, true);
+        effectsViewport->setScrollBarsShown (true, false);
+        engineTabs.addTab ("Effects", Colours::panel, effectsViewport, true);
+
         addAndMakeVisible (engineTabs);
 
         setSize (980, 820);
@@ -179,24 +188,7 @@ namespace CrazyDiamondMachine
         engineTabs.setBounds (area);
 
         const int panelWidth = juce::jmax (100, area.getWidth() - 16);
-        for (auto* panel : engineParamPanels)
-            if (panel != nullptr)
-                panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
-
-        for (auto* panel : emsPanels)
-            if (panel != nullptr)
-                panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
-
-        for (auto* panel : tapesPanels)
-            if (panel != nullptr)
-                panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
-
-        for (auto* panel : comboPanels)
-            if (panel != nullptr)
-                panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
-
-        for (auto* panel : guitarPanels)
-            if (panel != nullptr)
-                panel->setSize (panelWidth, panel->getHeightForWidth (panelWidth));
+        if (effectsPanel != nullptr)
+            effectsPanel->setSize (panelWidth, effectsPanel->getHeightForWidth (panelWidth));
     }
 }

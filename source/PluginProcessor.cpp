@@ -21,6 +21,14 @@ namespace CrazyDiamondMachine
 
         masterVolumeParam = apvts.getRawParameterValue (ParamIDs::masterVolume);
         jassert (masterVolumeParam != nullptr);
+
+        Fx::forEachFxParam (fxParams, [this] (const Fx::Spec& s, float& field)
+        {
+            auto* value = apvts.getRawParameterValue (juce::String ("fx_") + s.key);
+            jassert (value != nullptr);
+            if (value != nullptr)
+                fxBindings.emplace_back (value, &field);
+        });
     }
 
     PluginProcessor::~PluginProcessor() = default;
@@ -38,6 +46,34 @@ namespace CrazyDiamondMachine
         for (int i = 0; i < numLayers; ++i)
             Layer::addParameters (layout, i);
 
+        // Global effects: IDs "fx_<key>" (stable, never rename).
+        Fx::Params fxDefaults;
+        Fx::forEachFxParam (fxDefaults, [&layout] (const Fx::Spec& s, float& field)
+        {
+            using namespace juce;
+            const ParameterID id { String ("fx_") + s.key, 1 };
+            const String name = String ("FX ") + s.name;
+
+            switch (s.kind)
+            {
+                case Fx::Kind::Choice:
+                    layout.add (std::make_unique<AudioParameterChoice> (id, name, StringArray::fromTokens (s.choices, "|", ""), (int) field));
+                    break;
+                case Fx::Kind::Bool:
+                    layout.add (std::make_unique<AudioParameterBool> (id, name, field >= 0.5f));
+                    break;
+                case Fx::Kind::Float:
+                default:
+                {
+                    NormalisableRange<float> range (s.min, s.max);
+                    if (s.centre > s.min && s.centre < s.max && s.centre != 0.0f)
+                        range.setSkewForCentre (s.centre);
+                    layout.add (std::make_unique<AudioParameterFloat> (id, name, range, field));
+                    break;
+                }
+            }
+        });
+
         return layout;
     }
 
@@ -48,6 +84,8 @@ namespace CrazyDiamondMachine
         for (auto& layer : layers)
             layer->prepare (sampleRate, maxChunkSize);
 
+        fxChain.prepare (sampleRate, maxChunkSize);
+
         masterGain.reset (sampleRate, 0.02);
         masterGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (masterVolumeParam->load(), -60.0f));
     }
@@ -56,6 +94,7 @@ namespace CrazyDiamondMachine
     {
         for (auto& layer : layers)
             layer->reset();
+        fxChain.reset();
     }
 
     bool PluginProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -103,6 +142,13 @@ namespace CrazyDiamondMachine
             for (auto& layer : layers)
                 layer->process (buffer, start, num, midi, transport);
         }
+
+        // Global effects chain (atomic loads only).
+        for (const auto& [value, field] : fxBindings)
+            *field = value->load();
+        fxChain.setParams (fxParams);
+        fxChain.setTempo (transport.bpm);
+        fxChain.process (buffer.getWritePointer (0), buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr, numSamples);
 
         masterGain.setTargetValue (juce::Decibels::decibelsToGain (masterVolumeParam->load(), -60.0f));
 
