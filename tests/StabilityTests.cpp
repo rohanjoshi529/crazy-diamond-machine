@@ -236,7 +236,16 @@ TEST_CASE ("Every parameter and state property survives save and restore", "[sta
     auto second = juce::AudioProcessor::getXmlFromBinary (resaved.getData(), (int) resaved.getSize());
     REQUIRE (first != nullptr);
     REQUIRE (second != nullptr);
-    CHECK (first->isEquivalentTo (second.get(), false));
+    // Report the first line that differs, if any.
+    juce::StringArray a, b;
+    a.addLines (first->toString());
+    b.addLines (second->toString());
+    juce::String difference;
+    for (int i = 0; i < juce::jmax (a.size(), b.size()) && difference.isEmpty(); ++i)
+        if (a[i] != b[i])
+            difference = "line " + juce::String (i + 1) + ": saved \"" + a[i].trim() + "\", re-saved \"" + b[i].trim() + "\"";
+    INFO (difference);
+    CHECK (difference.isEmpty());
 }
 
 TEST_CASE ("Corrupt or foreign state is ignored", "[stability]")
@@ -554,22 +563,32 @@ TEST_CASE ("Voice stealing is click-free", "[stability][clicks]")
 
     for (const auto& c : cases)
     {
-        INFO (engineName (c.engine).toStdString() << " with " << c.voices << " voices");
-        Host host;
-        host.prepare (48000.0, 64);
-        host.setEngine (0, c.engine, c.params);
+        INFO (engineName (c.engine).toStdString() << " (model " << (c.params.count ("model") > 0 ? c.params.at ("model") : 0.0f) << ") with " << c.voices << " voices");
 
-        // Fill every voice, one key at a time, and hold them.
-        const int lowest = c.engine == tapes ? 43 : 36;
-        for (int i = 0; i < c.voices; ++i)
-            host.noteOn (host.now() + i * 4, lowest + i);
-        host.renderSeconds (0.4);
+        // Every voice held, then one more key. With stealOldest false the oldest key is never
+        // played, so the new key finds a free voice: the same new note without any stealing.
+        // A steal is click-free when it is no rougher than that.
+        const auto run = [&c] (bool stealOldest)
+        {
+            Host host;
+            host.prepare (48000.0, 64);
+            host.setEngine (0, c.engine, c.params);
 
-        // One more key: it has to take over a sounding voice.
-        const auto steal = host.now() + 9;
-        host.noteOn (steal, lowest + c.voices + 1);
-        host.renderSeconds (0.3);
-        checkSmoothAround (host, steal, host.samples (0.03), engineName (c.engine) + " voice steal");
+            const int lowest = c.engine == tapes ? 43 : 36;
+            for (int i = stealOldest ? 0 : 1; i < c.voices; ++i)
+                host.noteOn (i * 4, lowest + i);
+            host.renderSeconds (0.4);
+
+            const auto event = host.now() + 9;
+            host.noteOn (event, lowest + c.voices + 1);
+            host.renderSeconds (0.2);
+            return host.roughness (event - 8, event + host.samples (0.03));
+        };
+
+        const float stolen = run (true);
+        const float free = run (false);
+        INFO ("roughness when stealing " << stolen << ", with a free voice " << free);
+        CHECK (stolen <= free * 1.25f + 0.01f);
     }
 }
 
