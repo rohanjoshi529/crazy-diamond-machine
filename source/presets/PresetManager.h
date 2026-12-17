@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <functional>
 #include <map>
+#include <optional>
 #include <vector>
 
 namespace CrazyDiamondMachine
@@ -66,8 +67,16 @@ namespace CrazyDiamondMachine
         /** Called after every successful load or save. */
         std::function<void()> onChange;
 
+        /**
+            Optional: receives each preset load as a function to run, so the processor can fade the
+            audio out first and run it a few milliseconds later (on the message thread). Unset, a
+            load applies at once.
+        */
+        std::function<void (std::function<void()> applyLoad)> applyGate;
+
     private:
         void apply (const std::map<juce::String, float>& values, const juce::ValueTree* savedState, const juce::String& name);
+        void applyNow (const std::map<juce::String, float>& values, const juce::ValueTree* savedState, const juce::String& name);
         int step (const juce::String& category, int direction);
 
         juce::AudioProcessorValueTreeState& apvts;

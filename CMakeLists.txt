@@ -122,6 +122,7 @@ if (CDM_BUILD_TESTS)
         tests/RhythmTests.cpp
         tests/PresetTests.cpp
         tests/UiTests.cpp
+        tests/StabilityTests.cpp
         source/dsp/analog/AnalogSynth.cpp
         source/dsp/ems/EmsSynth.cpp
         source/dsp/tapes/TapesSynth.cpp
@@ -143,6 +144,9 @@ if (CDM_BUILD_TESTS)
         source/engines/RhythmBoxEngine.cpp
         source/presets/PresetManager.cpp
         source/presets/FactoryPresets.cpp
+        # The stability tests drive the real processor (and so link the editor).
+        source/PluginProcessor.cpp
+        source/PluginEditor.cpp
         # The UI tests build the whole vintage UI (no plugin, no editor window).
         source/AboutBox.cpp
         source/ui/Theme.cpp
@@ -161,7 +165,7 @@ if (CDM_BUILD_TESTS)
         source/ui/PresetBar.cpp)
 
     target_include_directories(Tests PRIVATE source)
-    target_compile_definitions(Tests PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
+    target_compile_definitions(Tests PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0 "JucePlugin_Name=\"Crazy Diamond Machine\"")
 
     target_link_libraries(Tests PRIVATE
         juce::juce_audio_basics

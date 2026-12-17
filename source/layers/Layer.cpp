@@ -80,6 +80,10 @@ namespace CrazyDiamondMachine
         preparedSampleRate = sampleRate > 0.0 ? sampleRate : 44100.0;
 
         scratch.setSize (2, blockSize, false, true, false);
+        fadeScratch.setSize (2, blockSize, false, true, false);
+        fadeLength = juce::jmax (1, juce::roundToInt (preparedSampleRate * switchFadeSeconds));
+        fadingEngine = -1;
+        fadeRemaining = 0;
         layerMidi.ensureSize (4096);
 
         for (auto& e : engines)
@@ -95,6 +99,8 @@ namespace CrazyDiamondMachine
     {
         for (auto& e : engines)
             e->reset();
+        fadingEngine = -1;
+        fadeRemaining = 0;
     }
 
     void Layer::onStateRestored()
@@ -103,30 +109,128 @@ namespace CrazyDiamondMachine
             e->onStateRestored();
     }
 
+    void Layer::startFadeOut (int engineIndex) noexcept
+    {
+        if (fadingEngine >= 0)
+            finishFadeOut(); // a second switch inside 10 ms: drop the older tail
+
+        fadingEngine = engineIndex;
+        fadeRemaining = fadeLength;
+    }
+
+    void Layer::finishFadeOut() noexcept
+    {
+        if (fadingEngine >= 0)
+            engines[(size_t) fadingEngine]->reset();
+
+        fadingEngine = -1;
+        fadeRemaining = 0;
+    }
+
+    void Layer::renderFadeOut (int numSamples, const Transport& transport) noexcept
+    {
+        if (fadingEngine < 0)
+            return;
+
+        fadeScratch.clear (0, numSamples);
+        auto& engine = *engines[(size_t) fadingEngine];
+        engine.setTransport (transport);
+        engine.render (fadeScratch, noMidi, numSamples);
+
+        const auto* fadeL = fadeScratch.getReadPointer (0);
+        const auto* fadeR = fadeScratch.getReadPointer (1);
+        auto* outL = scratch.getWritePointer (0);
+        auto* outR = scratch.getWritePointer (1);
+        const float step = 1.0f / (float) fadeLength;
+
+        for (int i = 0; i < numSamples && fadeRemaining > 0; ++i)
+        {
+            const float g = (float) fadeRemaining * step;
+            outL[i] += fadeL[i] * g;
+            outR[i] += fadeR[i] * g;
+            --fadeRemaining;
+        }
+
+        if (fadeRemaining <= 0)
+            finishFadeOut();
+    }
+
+    void Layer::mixInto (juce::AudioBuffer<float>& output, int startSample, int numSamples) noexcept
+    {
+        // Volume + equal-power pan.
+        const float gain  = juce::Decibels::decibelsToGain (volumeParam->load(), -60.0f);
+        const float angle = (panParam->load() + 1.0f) * juce::MathConstants<float>::pi * 0.25f;
+        gainLeft.setTargetValue  (gain * std::cos (angle) * juce::MathConstants<float>::sqrt2);
+        gainRight.setTargetValue (gain * std::sin (angle) * juce::MathConstants<float>::sqrt2);
+
+        const auto* inL = scratch.getReadPointer (0);
+        const auto* inR = scratch.getReadPointer (1);
+        const int outChannels = output.getNumChannels();
+
+        if (outChannels >= 2)
+        {
+            auto* outL = output.getWritePointer (0, startSample);
+            auto* outR = output.getWritePointer (1, startSample);
+
+            for (int i = 0; i < numSamples; ++i)
+            {
+                outL[i] += inL[i] * gainLeft.getNextValue();
+                outR[i] += inR[i] * gainRight.getNextValue();
+            }
+        }
+        else if (outChannels == 1)
+        {
+            auto* out = output.getWritePointer (0, startSample);
+
+            for (int i = 0; i < numSamples; ++i)
+                out[i] += 0.5f * (inL[i] * gainLeft.getNextValue() + inR[i] * gainRight.getNextValue());
+        }
+    }
+
     void Layer::process (juce::AudioBuffer<float>& output, int startSample, int numSamples,
                          const juce::MidiBuffer& midi, const Transport& transport)
     {
         if (enabledParam == nullptr || numSamples <= 0 || numSamples > scratch.getNumSamples())
             return;
 
+        // Transport for this chunk: advance the song position to the chunk's first sample.
+        Transport chunkTransport = transport;
+        if (chunkTransport.hasPpq)
+            chunkTransport.ppqPosition += startSample / preparedSampleRate * chunkTransport.bpm / 60.0;
+
         const bool enabled = enabledParam->load() >= 0.5f;
 
         if (! enabled)
         {
+            // Switched off: let the engine fade out instead of cutting it.
             if (wasEnabled)
-                engines[(size_t) currentEngine]->reset();
+                startFadeOut (currentEngine);
 
             wasEnabled = false;
+
+            if (fadingEngine >= 0)
+            {
+                scratch.clear (0, numSamples);
+                renderFadeOut (numSamples, chunkTransport);
+                mixInto (output, startSample, numSamples);
+            }
             return;
         }
 
+        // Switched back on while the same engine is still fading: it can't be both, so cut the tail.
+        if (! wasEnabled && fadingEngine == currentEngine)
+            finishFadeOut();
+
         wasEnabled = true;
 
-        // Engine swap: silence the outgoing engine, then switch index. No allocation.
+        // Engine swap: the outgoing engine fades out over 10 ms, then is reset. No allocation.
         const int requested = juce::jlimit (0, (int) engines.size() - 1, (int) engineParam->load());
         if (requested != currentEngine)
         {
-            engines[(size_t) currentEngine]->reset();
+            if (fadingEngine == requested)
+                finishFadeOut(); // switching straight back: restart it clean
+
+            startFadeOut (currentEngine);
             currentEngine = requested;
         }
 
@@ -158,44 +262,14 @@ namespace CrazyDiamondMachine
             layerMidi.addEvent (data, metadata.numBytes, pos - startSample);
         }
 
-        // Render the engine into the layer's own scratch buffer.
+        // Render the engine (and any fading one) into the layer's own scratch buffer.
         scratch.clear (0, numSamples);
-        // Transport for this chunk: advance the song position to the chunk's first sample.
-        Transport chunkTransport = transport;
-        if (chunkTransport.hasPpq)
-            chunkTransport.ppqPosition += startSample / preparedSampleRate * chunkTransport.bpm / 60.0;
 
         auto& engine = *engines[(size_t) currentEngine];
         engine.setTransport (chunkTransport);
         engine.render (scratch, layerMidi, numSamples);
 
-        // Volume + equal-power pan.
-        const float gain  = juce::Decibels::decibelsToGain (volumeParam->load(), -60.0f);
-        const float angle = (panParam->load() + 1.0f) * juce::MathConstants<float>::pi * 0.25f;
-        gainLeft.setTargetValue  (gain * std::cos (angle) * juce::MathConstants<float>::sqrt2);
-        gainRight.setTargetValue (gain * std::sin (angle) * juce::MathConstants<float>::sqrt2);
-
-        const auto* inL = scratch.getReadPointer (0);
-        const auto* inR = scratch.getReadPointer (1);
-        const int outChannels = output.getNumChannels();
-
-        if (outChannels >= 2)
-        {
-            auto* outL = output.getWritePointer (0, startSample);
-            auto* outR = output.getWritePointer (1, startSample);
-
-            for (int i = 0; i < numSamples; ++i)
-            {
-                outL[i] += inL[i] * gainLeft.getNextValue();
-                outR[i] += inR[i] * gainRight.getNextValue();
-            }
-        }
-        else if (outChannels == 1)
-        {
-            auto* out = output.getWritePointer (0, startSample);
-
-            for (int i = 0; i < numSamples; ++i)
-                out[i] += 0.5f * (inL[i] * gainLeft.getNextValue() + inR[i] * gainRight.getNextValue());
-        }
+        renderFadeOut (numSamples, chunkTransport);
+        mixInto (output, startSample, numSamples);
     }
 }

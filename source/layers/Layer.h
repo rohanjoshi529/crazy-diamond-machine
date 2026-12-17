@@ -48,6 +48,9 @@ namespace CrazyDiamondMachine
             return engineIndex >= 0 && engineIndex < (int) engines.size() ? engines[(size_t) engineIndex].get() : nullptr;
         }
 
+        /** Engine-switch fade-out time. */
+        static constexpr double switchFadeSeconds = 0.01;
+
         /** The longest chunk process() can handle in one call (== prepared block size). */
         int getMaxChunkSize() const noexcept { return scratch.getNumSamples(); }
 
@@ -65,6 +68,18 @@ namespace CrazyDiamondMachine
         std::vector<std::unique_ptr<Engine>> engines;
         int currentEngine = 0;
         bool wasEnabled = true;
+
+        // Click-free switching: the outgoing engine (after an engine change or the layer being
+        // switched off) keeps rendering, with no new MIDI, under a short fade, then is reset.
+        void startFadeOut (int engineIndex) noexcept;
+        void finishFadeOut() noexcept;
+        void renderFadeOut (int numSamples, const Transport& transport) noexcept;
+        void mixInto (juce::AudioBuffer<float>& output, int startSample, int numSamples) noexcept;
+
+        int fadingEngine = -1;
+        int fadeRemaining = 0, fadeLength = 441;
+        juce::AudioBuffer<float> fadeScratch;
+        juce::MidiBuffer noMidi;
 
         std::atomic<float>* enabledParam = nullptr;
         std::atomic<float>* engineParam = nullptr;

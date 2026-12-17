@@ -48,6 +48,12 @@ jobs:
       - name: Unit tests
         run: ctest --test-dir "$BUILD_DIR" -C "$BUILD_TYPE" --output-on-failure
 
+      - name: CPU benchmark
+        # Two layers at full polyphony with every effect on; prints % of one core per setup.
+        run: |
+          TESTS=$(find "$BUILD_DIR" -type f \( -name "CrazyDiamondMachineTests" -o -name "CrazyDiamondMachineTests.exe" \) | head -1)
+          "$TESTS" "[benchmark]"
+
       - name: Upload UI screenshots
         # Rendered by the UI tests (tests/UiTests.cpp): one image per engine page, plus 75% and 200% sizes.
         if: always()
@@ -88,9 +94,9 @@ jobs:
             echo "PLUGINVAL=./pluginval/pluginval.app/Contents/MacOS/pluginval" >> "$GITHUB_ENV"
           fi
 
-      - name: pluginval (VST3, strictness 5)
+      - name: pluginval (VST3, strictness 10)
         run: |
-          "$PLUGINVAL" --strictness-level 5 --verbose --validate-in-process --timeout-ms 600000 --validate "$VST3_PATH"
+          "$PLUGINVAL" --strictness-level 10 --verbose --validate-in-process --timeout-ms 600000 --validate "$VST3_PATH"
 
       - name: Package (Windows)
         if: runner.os == 'Windows'

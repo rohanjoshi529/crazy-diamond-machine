@@ -80,6 +80,18 @@ namespace CrazyDiamondMachine
 
     void PresetManager::apply (const std::map<juce::String, float>& values, const juce::ValueTree* savedState, const juce::String& name)
     {
+        if (applyGate != nullptr)
+        {
+            const auto saved = savedState != nullptr ? std::optional<juce::ValueTree> (savedState->createCopy()) : std::nullopt;
+            applyGate ([this, values, saved, name] { applyNow (values, saved.has_value() ? &*saved : nullptr, name); });
+            return;
+        }
+
+        applyNow (values, savedState, name);
+    }
+
+    void PresetManager::applyNow (const std::map<juce::String, float>& values, const juce::ValueTree* savedState, const juce::String& name)
+    {
         for (auto* p : apvts.processor.getParameters())
         {
             auto* param = dynamic_cast<juce::RangedAudioParameter*> (p);

@@ -35,9 +35,62 @@ namespace CrazyDiamondMachine
             for (auto& layer : layers)
                 layer->onStateRestored();
         });
+        presets->applyGate = [this] (std::function<void()> apply) { requestStateChange (std::move (apply)); };
     }
 
-    PluginProcessor::~PluginProcessor() = default;
+    PluginProcessor::~PluginProcessor()
+    {
+        stopTimer();
+    }
+
+    void PluginProcessor::resetSound() noexcept
+    {
+        for (auto& layer : layers)
+            layer->reset();
+        fxChain.reset();
+    }
+
+    void PluginProcessor::requestStateChange (std::function<void()> apply)
+    {
+        const auto now = juce::Time::getMillisecondCounter();
+        const bool running = prepared.load() && now - lastBlockTime.load() < 250;
+
+        if (! running)
+        {
+            apply();
+            restartRequested = true;
+            return;
+        }
+
+        pendingApply = std::move (apply); // a newer load replaces one still waiting
+        pendingSince = now;
+        muteRequested = true;
+        startTimer (4);
+    }
+
+    void PluginProcessor::servicePendingStateChange()
+    {
+        if (pendingApply == nullptr)
+        {
+            stopTimer();
+            return;
+        }
+
+        const auto now = juce::Time::getMillisecondCounter();
+        const bool running = prepared.load() && now - lastBlockTime.load() < 250;
+
+        if (audioMuted.load() || ! running || now - pendingSince > 300)
+        {
+            auto apply = std::move (pendingApply);
+            pendingApply = nullptr;
+            apply();
+
+            // Order matters: the audio thread reads muteRequested first, then restartRequested.
+            restartRequested = true;
+            muteRequested = false;
+            stopTimer();
+        }
+    }
 
     void PluginProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     {
@@ -50,10 +103,15 @@ namespace CrazyDiamondMachine
 
         masterGain.reset (sampleRate, 0.02);
         masterGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (masterVolumeParam->load(), -60.0f));
+
+        stateFadeStep = (float) (1.0 / juce::jmax (1.0, sampleRate * stateFadeSeconds));
+        stateFadeGain = muteRequested.load() ? 0.0f : 1.0f;
+        prepared = true;
     }
 
     void PluginProcessor::releaseResources()
     {
+        prepared = false;
         for (auto& layer : layers)
             layer->reset();
         fxChain.reset();
@@ -77,6 +135,18 @@ namespace CrazyDiamondMachine
         const int numSamples = buffer.getNumSamples();
         if (maxChunkSize <= 0 || numSamples <= 0)
             return;
+
+        lastBlockTime = juce::Time::getMillisecondCounter();
+
+        // Preset or state change: read the mute request first, then the restart flag (the message
+        // thread sets them in the opposite order), so a restart is never missed while unmuting.
+        const bool mute = muteRequested.load();
+        if (restartRequested.exchange (false))
+        {
+            resetSound();
+            stateFadeGain = 0.0f;
+            audioMuted = false;
+        }
 
         // Host tempo and song position (getPosition() is a plain value query: real-time safe).
         Transport transport;
@@ -115,12 +185,19 @@ namespace CrazyDiamondMachine
         masterGain.setTargetValue (juce::Decibels::decibelsToGain (masterVolumeParam->load(), -60.0f));
 
         const int numChannels = buffer.getNumChannels();
+        const float fadeTarget = mute ? 0.0f : 1.0f;
         for (int i = 0; i < numSamples; ++i)
         {
-            const float g = masterGain.getNextValue();
+            if (stateFadeGain != fadeTarget)
+                stateFadeGain = mute ? juce::jmax (0.0f, stateFadeGain - stateFadeStep) : juce::jmin (1.0f, stateFadeGain + stateFadeStep);
+
+            const float g = masterGain.getNextValue() * stateFadeGain;
             for (int ch = 0; ch < numChannels; ++ch)
                 buffer.getWritePointer (ch)[i] *= g;
         }
+
+        if (mute && stateFadeGain <= 0.0f)
+            audioMuted = true;
     }
 
     juce::AudioProcessorEditor* PluginProcessor::createEditor()
@@ -143,6 +220,7 @@ namespace CrazyDiamondMachine
                 apvts.replaceState (juce::ValueTree::fromXml (*xml));
                 for (auto& layer : layers)
                     layer->onStateRestored();
+                restartRequested = true; // fresh voices, faded in
             }
     }
 }
