@@ -7,6 +7,7 @@ namespace CrazyDiamondMachine
         : engineParam (state.getRawParameterValue (LayerParamIDs::engine (layerIndex)))
     {
         viewport.setScrollBarsShown (true, false);
+        viewport.setScrollBarThickness (10);
         addAndMakeVisible (viewport);
         startTimerHz (10); // follows the layer's engine selector (also host automation)
     }
@@ -24,6 +25,11 @@ namespace CrazyDiamondMachine
     }
 
     void LayerEnginePage::timerCallback()
+    {
+        syncToEngine();
+    }
+
+    void LayerEnginePage::syncToEngine()
     {
         if (engineParam != nullptr)
             showEngine ((int) std::lround (engineParam->load()));
@@ -47,7 +53,7 @@ namespace CrazyDiamondMachine
         {
             auto& page = pages[(size_t) shown];
             const int width = juce::jmax (100, getWidth() - viewport.getScrollBarThickness() - 4);
-            page.component->setSize (width, page.heightForWidth (width));
+            page.component->setSize (width, juce::jmax (getHeight(), page.heightForWidth (width)));
         }
     }
 }

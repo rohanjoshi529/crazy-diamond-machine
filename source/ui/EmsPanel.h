@@ -1,15 +1,11 @@
 #pragma once
 
-#include <juce_audio_processors/juce_audio_processors.h>
-#include "EngineParamsPanel.h"
-#include <array>
-#include <memory>
-#include <vector>
+#include "EnginePanel.h"
 
 namespace CrazyDiamondMachine
 {
-    /** XY joystick pad bound to two parameters (automatable, gestures reported to the host). */
-    class JoystickPad final : public juce::Component
+    /** XY joystick bound to two parameters (automatable, gestures reported to the host). */
+    class JoystickPad final : public juce::Component, public juce::SettableTooltipClient
     {
     public:
         JoystickPad (juce::RangedAudioParameter& x, juce::RangedAudioParameter& y);
@@ -21,48 +17,32 @@ namespace CrazyDiamondMachine
         void mouseDoubleClick (const juce::MouseEvent&) override;
 
     private:
-        void setFromMouse (juce::Point<float> position);
+        juce::Rectangle<float> travel() const;
+        void setFromMouse (juce::Point<float>);
 
         float valueX = 0.0f, valueY = 0.0f;
         juce::ParameterAttachment attachX, attachY;
     };
 
-    /** The whole EMS page for one layer: joystick, pin matrix, sequencer and knobs. */
-    class EmsPanel final : public juce::Component
+    /** EMS page: VCS3-style panel with the pin matrix as a clickable grid, joystick, knobs and sequencer. */
+    class EmsPanel final : public EnginePanel
     {
     public:
-        EmsPanel (juce::AudioProcessorValueTreeState& state, int layerIndex);
-        ~EmsPanel() override;
+        EmsPanel (juce::AudioProcessorValueTreeState&, int layerIndex);
 
-        int getHeightForWidth (int width) const;
-        void paint (juce::Graphics&) override;
-        void resized() override;
+    protected:
+        int getContentHeight() const override;
+        void layoutContent (juce::Rectangle<int>) override;
+        void paintBackground (juce::Graphics&) override;
 
     private:
-        using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
-        using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
+        class PinMatrix;
+        class StepGrid;
 
-        static constexpr int topHeight = 410;
-        static constexpr int seqHeight = 240;
-        static constexpr int matrixLabelWidth = 84;
-        static constexpr int matrixHeaderHeight = 54;
-        static constexpr int matrixCell = 40;
+        Section *matrixSection = nullptr, *oscSection = nullptr, *filterSection = nullptr, *joySection = nullptr;
+        Section *envSection = nullptr, *reverbSection = nullptr, *seqSection = nullptr, *stepsSection = nullptr;
+        juce::Rectangle<int> header;
 
-        std::unique_ptr<JoystickPad> joystick;
-        juce::Slider joyXcc, joyYcc;
-        juce::Label joyXccLabel, joyYccLabel;
-        std::unique_ptr<SliderAttachment> joyXccAttachment, joyYccAttachment;
-
-        std::vector<std::unique_ptr<juce::Slider>> pinSliders; // [source * numDestinations + destination]
-        std::vector<std::unique_ptr<SliderAttachment>> pinAttachments;
-
-        std::vector<std::unique_ptr<juce::ToggleButton>> stepOnButtons;
-        std::vector<std::unique_ptr<juce::Slider>> stepPitchSliders, stepFilterSliders;
-        std::vector<std::unique_ptr<ButtonAttachment>> stepOnAttachments;
-        std::vector<std::unique_ptr<SliderAttachment>> stepSliderAttachments;
-
-        std::unique_ptr<EngineParamsPanel> knobs;
-
-        juce::Rectangle<int> joystickArea, matrixArea, seqArea;
+        static constexpr int headerHeight = 30, matrixWidth = 372, joystickWidth = 240, stepsHeight = 236;
     };
 }

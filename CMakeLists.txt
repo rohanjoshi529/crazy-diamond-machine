@@ -58,11 +58,18 @@ target_sources(CrazyDiamondMachine PRIVATE
     source/engines/RhythmBoxEngine.cpp
     source/dsp/rhythm/RhythmSynth.cpp
     source/dsp/fx/FxChain.cpp
-    source/ui/EngineParamsPanel.cpp
+    source/ui/Theme.cpp
+    source/ui/VintageLookAndFeel.cpp
+    source/ui/Controls.cpp
+    source/ui/EnginePanel.cpp
+    source/ui/AnalogPanel.cpp
     source/ui/EmsPanel.cpp
     source/ui/TapesPanel.cpp
+    source/ui/ComboPanel.cpp
     source/ui/GuitarPanel.cpp
     source/ui/RhythmPanel.cpp
+    source/ui/FxStrip.cpp
+    source/ui/MainView.cpp
     source/ui/LayerEnginePage.cpp
     source/ui/PresetBar.cpp
     source/ParameterLayout.cpp
@@ -114,6 +121,7 @@ if (CDM_BUILD_TESTS)
         tests/FxTests.cpp
         tests/RhythmTests.cpp
         tests/PresetTests.cpp
+        tests/UiTests.cpp
         source/dsp/analog/AnalogSynth.cpp
         source/dsp/ems/EmsSynth.cpp
         source/dsp/tapes/TapesSynth.cpp
@@ -134,7 +142,23 @@ if (CDM_BUILD_TESTS)
         source/engines/GuitarEngine.cpp
         source/engines/RhythmBoxEngine.cpp
         source/presets/PresetManager.cpp
-        source/presets/FactoryPresets.cpp)
+        source/presets/FactoryPresets.cpp
+        # The UI tests build the whole vintage UI (no plugin, no editor window).
+        source/AboutBox.cpp
+        source/ui/Theme.cpp
+        source/ui/VintageLookAndFeel.cpp
+        source/ui/Controls.cpp
+        source/ui/EnginePanel.cpp
+        source/ui/AnalogPanel.cpp
+        source/ui/EmsPanel.cpp
+        source/ui/TapesPanel.cpp
+        source/ui/ComboPanel.cpp
+        source/ui/GuitarPanel.cpp
+        source/ui/RhythmPanel.cpp
+        source/ui/FxStrip.cpp
+        source/ui/MainView.cpp
+        source/ui/LayerEnginePage.cpp
+        source/ui/PresetBar.cpp)
 
     target_include_directories(Tests PRIVATE source)
     target_compile_definitions(Tests PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)

@@ -22,6 +22,9 @@ namespace CrazyDiamondMachine
 
         void resized() override;
 
+        /** Shows the page of the engine the layer currently selects (a timer also does this, for host changes). */
+        void syncToEngine();
+
     private:
         void timerCallback() override;
         void showEngine (int index);

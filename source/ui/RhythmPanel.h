@@ -1,38 +1,28 @@
 #pragma once
 
-#include <juce_audio_processors/juce_audio_processors.h>
-#include "EngineParamsPanel.h"
-#include <array>
-#include <memory>
-#include <vector>
+#include "EnginePanel.h"
 
 namespace CrazyDiamondMachine
 {
-    /** Rhythm Box page: setup buttons, the 8 x 16 user-pattern grid, and the knobs. */
-    class RhythmPanel final : public juce::Component
+    /** Rhythm Box page: pattern and send controls, then the 8 x 16 step grid with each voice's level, tune and decay. */
+    class RhythmPanel final : public EnginePanel
     {
     public:
-        RhythmPanel (juce::AudioProcessorValueTreeState& state, int layerIndex);
-        ~RhythmPanel() override;
+        RhythmPanel (juce::AudioProcessorValueTreeState&, int layerIndex);
 
-        int getHeightForWidth (int width) const;
-        void paint (juce::Graphics&) override;
-        void resized() override;
+    protected:
+        int getContentHeight() const override;
+        void layoutContent (juce::Rectangle<int>) override;
+        void paintBackground (juce::Graphics&) override;
 
     private:
+        Section *pattern = nullptr, *gated = nullptr, *echo = nullptr, *output = nullptr, *grid = nullptr;
         juce::TextButton mamaButton { "Mama-Style Setup" };
         juce::TextButton copyButton { "Copy Pattern to User" };
         juce::Label hint;
+        juce::Rectangle<int> header;
 
-        std::vector<std::unique_ptr<juce::Label>> rowLabels;
-        std::vector<std::unique_ptr<juce::ToggleButton>> steps;
-        std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> stepAttachments;
-
-        EngineParamsPanel params;
-
-        static constexpr int headerHeight = 40;
-        static constexpr int rowHeight = 22;
-        static constexpr int labelWidth = 90;
-        int gridHeight() const;
+        static constexpr int headerHeight = 36, rowHeight = 30, numberHeight = 18, labelWidth = 92, knobColumn = 34;
+        static int gridHeight();
     };
 }

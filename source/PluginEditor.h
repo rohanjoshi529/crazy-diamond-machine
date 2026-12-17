@@ -2,46 +2,14 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
-#include "ui/EngineParamsPanel.h"
-#include "ui/EmsPanel.h"
-#include "ui/TapesPanel.h"
-#include "ui/LayerEnginePage.h"
-#include "ui/PresetBar.h"
+#include "ui/MainView.h"
 
 namespace CrazyDiamondMachine
 {
-    /** Controls for one layer slot: on/off, engine, volume, pan, key range. */
-    class LayerPanel final : public juce::Component
-    {
-    public:
-        LayerPanel (juce::AudioProcessorValueTreeState& state, int layerIndex);
-
-        void paint (juce::Graphics&) override;
-        void resized() override;
-
-    private:
-        using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
-        using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
-        using ComboAttachment  = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
-
-        struct LabelledSlider
-        {
-            juce::Slider slider;
-            juce::Label label;
-        };
-
-        void setUpSlider (LabelledSlider&, const juce::String& name);
-
-        const int index;
-        juce::ToggleButton enabledButton { "On" };
-        juce::ComboBox engineBox;
-        LabelledSlider volume, pan, keyLow, keyHigh;
-
-        std::unique_ptr<ButtonAttachment> enabledAttachment;
-        std::unique_ptr<ComboAttachment> engineAttachment;
-        std::unique_ptr<SliderAttachment> volumeAttachment, panAttachment, keyLowAttachment, keyHighAttachment;
-    };
-
+    /**
+        The plugin window: the vintage MainView, scaled as a whole from 75% to 200% (drag the
+        corner or pick a size in the top bar). The scale is saved with the project.
+    */
     class PluginEditor final : public juce::AudioProcessorEditor
     {
     public:
@@ -51,19 +19,17 @@ namespace CrazyDiamondMachine
         void paint (juce::Graphics&) override;
         void resized() override;
 
+        /** Resizes the window to this scale of the design size (clamped to 75%-200%). */
+        void setScale (float scale);
+
+        /** State property holding the window scale. */
+        static constexpr const char* scaleProperty = "ui_scale";
+
     private:
         PluginProcessor& pluginProcessor;
-
-        juce::Label titleLabel;
-        juce::TextButton aboutButton { "About" };
-        juce::Slider masterSlider;
-        juce::Label masterLabel;
-        std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> masterAttachment;
-        std::array<std::unique_ptr<LayerPanel>, PluginProcessor::numLayers> layerPanels;
-
-        std::unique_ptr<PresetBar> presetBar;
-        juce::TabbedComponent engineTabs { juce::TabbedButtonBar::TabsAtTop };
-        EngineParamsPanel* effectsPanel = nullptr; // owned by engineTabs (inside its viewport)
+        VintageLookAndFeel lnf { Themes::main() }; // tooltips and the resize corner
+        MainView view;
+        juce::TooltipWindow tooltipWindow { this, 600 };
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)
     };

@@ -4,24 +4,41 @@ A multi-engine synth instrument (VST3, AU, Standalone). Two layer slots each run
 
 - **Analog**: a virtual-analog subtractive synth with three models. **MINI** has 3 oscillators, a 24 dB ladder filter, mono/legato and glide. **ARP** has a brighter 4-pole filter, sync, PWM and a Pro Soloist aftertouch mode. **PROPHET** is 5-10 voice poly with poly-mod, unison and per-voice slop. All three share 2 LFOs, wheel, aftertouch and velocity routing, adjustable bend range, and an Age knob for analog drift.
 - **EMS**: a VCS3 / Synthi AKS-style engine with 3 oscillators, noise, a ring modulator, a gritty 18 dB diode filter, a trapezoid envelope and a spring reverb. A pin matrix routes any source to any destination. It also has an automatable XY joystick (mappable to MIDI CCs) and a 16-step sequencer. The sequencer syncs to the host and can play the engine with no MIDI input. Turn on **Seq On**; **Seq Run** chooses Free, Host Play or Key Held, and with Key Transpose on, a played key transposes the pattern.
-- **Tapes**: Mellotron M400 / MkII-style tape sounds made by synthesis: 3 Violins, Cello, Flute, MkII Flute, Male and Female Choir, 8 Choir, Brass and MkII Strings+Brass. Each key behaves like a tape: notes fade out after 8 seconds, with soft attacks and per-key wow and flutter, plus tape saturation and hiss. **Tape Condition** sets per-key tuning and level quirks, and **Speed** works like the tape speed knob (±2 semitones). Velocity is off by default. To play your own samples, click **Load Sample Folder...** on the layer's tab and set **Source** to Samples. The folder should hold one WAV per key, named by note (`C3`, `F#4`, `Db2`) or MIDI number (`Flute_060.wav`). The folder is saved with your project.
+- **Tapes**: Mellotron M400 / MkII-style tape sounds made by synthesis: 3 Violins, Cello, Flute, MkII Flute, Male and Female Choir, 8 Choir, Brass and MkII Strings+Brass. Each key behaves like a tape: notes fade out after 8 seconds, with soft attacks and per-key wow and flutter, plus tape saturation and hiss. **Tape Condition** sets per-key tuning and level quirks, and **Speed** works like the tape speed knob (±2 semitones). Velocity is off by default. To play your own samples, click **Load Sample Folder...** on the Tapes page and set the source to **Your Samples**. The folder should hold one WAV per key, named by note (`C3`, `F#4`, `Db2`) or MIDI number (`Flute_060.wav`). The folder is saved with your project.
 - **Combo Keys**: three keyboard models.
   - **LOWREY**: a 60s home organ with Harpsichord, Vibraharp, Guitar, Music Box and Flute stops you can layer, plus a strong organ vibrato. The defaults are a starting point for the "Lucy in the Sky with Diamonds" intro tone.
   - **SOLINA**: a string ensemble with Violin, Viola, Cello and Bass tabs (Bass sounds only below C3), slow Crescendo and Sustain, and the triple-BBD ensemble chorus.
   - **COMBO**: a 9-drawbar organ with single-trigger percussion and key click.
 
   LOWREY and SOLINA use a divide-down tone bank like the originals, so every octave is phase-locked and the vibrato moves all keys together.
-- **Guitar**: a keyboard-played electric lead aimed at the "Shine On You Crazy Diamond" tone. A physically modelled string (Strat-style pickups, pick position, string damping, a touch of body resonance) runs through a compressor, light overdrive or fuzz, a clean-loud British valve amp, a 4x12 cabinet filter, tape echo and reverb. Two buttons on the layer's tab load the sub-presets: **Shine On** (compressed neck pickup, long echo, big reverb; also the default) and **Wish You Were Here** (cleaner and drier). See [Playing the Guitar engine](#playing-the-guitar-engine).
+- **Guitar**: a keyboard-played electric lead aimed at the "Shine On You Crazy Diamond" tone. A physically modelled string (Strat-style pickups, pick position, string damping, a touch of body resonance) runs through a compressor, light overdrive or fuzz, a clean-loud British valve amp, a 4x12 cabinet filter, tape echo and reverb. Two buttons on the Guitar page load the sub-presets: **Shine On** (compressed neck pickup, long echo, big reverb; also the default) and **Wish You Were Here** (cleaner and drier). See [Playing the Guitar engine](#playing-the-guitar-engine).
 - **Rhythm Box**: a small CR-78-style drum machine. Kick, snare, rim, hi-hat, cowbell, conga, tambourine and guiro are all synthesized from resonators, square waves and filtered noise, with Level, Tune and Decay per voice. Play them from MIDI (36 kick, 37 rim, 38 snare, 42 hi-hat, 54 tambourine, 56 cowbell, 63 conga, 73 guiro) or run the 16-step pattern player. See [Using the Rhythm Box](#using-the-rhythm-box).
 - **Sine Test**: a plain sine for checking signal flow.
 
-The engine controls are on the **Layer 1** and **Layer 2** tabs: each shows the page for the engine its layer has selected.
+## The interface
+
+The window is one panel in a vintage style, drawn entirely as vector graphics: no images, no copied artwork.
+
+- **Top bar:** the preset browser, the **A** and **B** layer selectors, **Master** volume, the window size and **About**. Click A or B to show that layer's controls; the lamp on each shows whether the layer is on.
+- **Layer strip:** the shown layer's on/off switch, engine buttons, volume, pan and key range (Lowest and Highest Key, for splits).
+- **Engine page:** the page for the engine the shown layer plays. A page taller than the window scrolls.
+  - **Analog:** walnut cheeks and an aluminium face, grouped like a classic monosynth front panel: Controllers, Oscillator Bank, Mixer, Modifiers and Output, with Modulation, Poly-Mod and Performance below.
+  - **EMS:** the off-white patch panel. Click a hole in the **Patch Matrix** to insert a pin and click again to pull it out; drag up or down on a pin to set its amount. White pins are full strength, red medium, green light, and a bar across the head means inverted. Drag the joystick (double-click re-centres it). The 16 sequencer steps are at the bottom.
+  - **Tapes:** cream and brown, with a tab for each tape set.
+  - **Combo Keys:** organ stop tabs for the Lowrey and Solina voices (click to switch a voice, drag up or down to set its level) and nine drawbars for the combo organ (drag down to pull one out, double-click to push it in). The instrument that's playing is lit; the others are dimmed but still editable.
+  - **Guitar:** an amp head, the guitar's own controls and a row of stompboxes. A pedal's footswitch turns it on or off by switching its main knob between zero and its last setting.
+  - **Rhythm Box:** the 8 x 16 step grid, with each voice's level, tune and decay knobs.
+- **Effects strip:** along the bottom (see [Effects](#effects)).
+- **Knobs:** drag up or down; double-click resets. Hover to read the value. Every control has a tooltip.
+- **Size:** drag the bottom-right corner, or pick 75% to 200% in the top bar. The size and the shown layer are saved with your project.
+
+The typefaces come from your system, chosen to echo early-70s prog sleeves: on a Mac, Baskerville, Futura and Copperplate; on Windows, the nearest installed ones (such as Palatino Linotype and Trebuchet MS). No font files are bundled.
 
 ## Effects
 
-The **Effects** tab is a global chain after both layers, in this order: **Phaser**, **Rotary** speaker, ensemble **Chorus**, multi-head **Echo**, **Spring** reverb, **Hall** reverb and **Gated** reverb. Each has a **Bypass** switch and a **Mix**, and all start bypassed. Knob moves are smoothed, and switching an effect in or out fades over about 20 ms, so neither clicks.
+The **effects strip** along the bottom of the window is a global chain after both layers, in this order: **Phaser**, **Rotary** speaker, ensemble **Chorus**, multi-head **Echo**, **Spring** reverb, **Hall** reverb and **Gated** reverb. Each unit has an in/out lamp in its title (lit = in) and a **Mix**, and all start switched out. Knob moves are smoothed, and switching an effect in or out fades over about 20 ms, so neither clicks.
 
-- **Rotary**: a Leslie-style speaker with a horn and a drum that each speed up and slow down with their own inertia. Flip **Rotary Fast** mid-chord for the classic swell, as Tony Banks did with Genesis. **Drive** adds the preamp growl, **Horn/Drum** sets the balance and **Spread** sets the stereo mic angle.
+- **Rotary**: a Leslie-style speaker with a horn and a drum that each speed up and slow down with their own inertia. Flip the Rotary unit's **Fast** switch mid-chord for the classic swell, as Tony Banks did with Genesis. **Drive** adds the preamp growl, **Horn/Drum** sets the balance and **Spread** sets the stereo mic angle.
 - **Echo**: a Binson Echorec-style magnetic drum with 4 playback heads at 1, 2, 3 and 4 times the **Head Spacing**. **Heads** picks the combination and **Swell** sets the feedback. **Echo Sync** locks the spacing to the host tempo (1/16, 1/8, dotted 1/8 or 1/4); the longest spacing is 0.6 s.
 - **Gated**: the 80s gated reverb: a big, dense room cut off by a gate after **Hold**, closing over **Release**. **Threshold** sets how loud a hit must be to open it.
 - **Chorus** is the Solina-style triple chorus, **Spring** the EMS-style spring tank and **Hall** a smooth 8-line hall with **Size**, **Decay** (seconds), **Damping** and **Pre-Delay**.
@@ -30,8 +47,8 @@ The **Effects** tab is a global chain after both layers, in this order: **Phaser
 
 - **Pattern Play** sets how the pattern runs. **Off** means MIDI notes only. **Host Sync** follows your DAW's transport and song position, and **Free** runs at **Free Tempo** as soon as the engine is selected.
 - **Pattern** picks User or a preset: Mama-Style Gated, Rock, Bossa or Slow Ballad. **Swing** pushes the off-beat sixteenths late, and **Pattern Length** shortens the loop (1-16 steps).
-- **Your own patterns:** the 8 x 16 grid on the layer's tab is the **User** pattern. Click steps on and off; they are saved with your project and can be automated. **Copy Pattern to User** copies the selected preset into the grid as a starting point.
-- **Mama-Style Setup** loads the preset pattern in the style of the Genesis "Mama" groove: a dark, insistent machine beat at 126 bpm. It sends the kit hard into the built-in gated reverb, then into a dotted-1/8 echo. If Pattern Play is Off, it switches to Free so the groove starts at once; pick Host Sync to lock it to your song. It is an original pattern in that style, not a transcription. For the full effect, add the Effects tab's Gated or Hall on top.
+- **Your own patterns:** the 8 x 16 grid on the Rhythm Box page is the **User** pattern. Click steps on and off; they are saved with your project and can be automated. **Copy Pattern to User** copies the selected preset into the grid as a starting point.
+- **Mama-Style Setup** loads the preset pattern in the style of the Genesis "Mama" groove: a dark, insistent machine beat at 126 bpm. It sends the kit hard into the built-in gated reverb, then into a dotted-1/8 echo. If Pattern Play is Off, it switches to Free so the groove starts at once; pick Host Sync to lock it to your song. It is an original pattern in that style, not a transcription. For the full effect, add Gated or Hall from the effects strip on top.
 - The kit has its own **Gated Reverb Send** (with Size, Hold and Release) and **Echo Send** (Time synced to tempo, plus Feedback), so the drums can be gated and echoed without affecting the other layer.
 - The voices are modelled on the CR-78's sound by ear and by its general circuit ideas. They are not circuit-accurate, and nothing has been tuned against a real CR-78.
 
@@ -59,7 +76,7 @@ This engine is an approximation. Keep these limits in mind:
 
 ## Presets
 
-The bar under the title browses presets. Pick a category (or **All**), choose a preset from the list, or step through the category with **<** and **>**. The line beside the buttons describes the sound the preset is aiming for.
+The preset browser is in the top bar. Pick a category (or **All**), choose a preset from the list, or step through the category with **<** and **>**. The line under the buttons describes the sound the preset is aiming for.
 
 - **Save...** stores the current sound as a user preset: an XML file in `%APPDATA%\Crazy Diamond Machine\Presets` (Windows) or `~/Library/Application Support/Crazy Diamond Machine/Presets` (macOS). User presets show up under **User**, and saving with an existing name replaces that preset.
 - **Load...** opens a preset XML file from anywhere, such as one someone sent you.
@@ -114,7 +131,7 @@ The factory presets are starting points voiced from the instruments' general cha
 Builds come from GitHub Actions; nothing needs compiling locally.
 
 1. Open the repository's **Actions** tab and pick the latest green **Build and Test** run.
-2. Under **Artifacts**, download `CrazyDiamondMachine-Windows` or `CrazyDiamondMachine-macOS`.
+2. Under **Artifacts**, download `CrazyDiamondMachine-Windows` or `CrazyDiamondMachine-macOS`. `UI-Screenshots-Windows` and `UI-Screenshots-macOS` hold pictures of every page, rendered by the tests.
 
 ## Install on Windows
 

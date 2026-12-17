@@ -1,25 +1,32 @@
 #pragma once
 
-#include <juce_gui_basics/juce_gui_basics.h>
-#include "EngineParamsPanel.h"
+#include "EnginePanel.h"
 
 namespace CrazyDiamondMachine
 {
-    /** Guitar page: sub-preset buttons plus the knob grid. */
-    class GuitarPanel final : public juce::Component
+    /** Guitar page laid out as a rig: amp head, the guitar itself, playing controls and a row of stompboxes. */
+    class GuitarPanel final : public EnginePanel
     {
     public:
-        GuitarPanel (juce::AudioProcessorValueTreeState& state, int layerIndex);
+        GuitarPanel (juce::AudioProcessorValueTreeState&, int layerIndex);
 
-        int getHeightForWidth (int width) const;
-        void resized() override;
+    protected:
+        int getContentHeight() const override;
+        void layoutContent (juce::Rectangle<int>) override;
+        void paintBackground (juce::Graphics&) override;
 
     private:
+        Section* pedal (const juce::String& title, juce::Colour, const juce::String& footswitchKey,
+                        std::vector<juce::Component*> knobs, int columns);
+
+        Section *amp = nullptr, *guitar = nullptr, *playing = nullptr, *presets = nullptr;
+        Section *compressor = nullptr, *bloom = nullptr, *drive = nullptr, *echo = nullptr, *reverb = nullptr;
+
         juce::TextButton shineOnButton { "Shine On" };
         juce::TextButton wywhButton { "Wish You Were Here" };
         juce::Label hint;
-        EngineParamsPanel params;
+        juce::Rectangle<int> header;
 
-        static constexpr int headerHeight = 44;
+        static constexpr int headerHeight = 36, pedalHeight = 236;
     };
 }

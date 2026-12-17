@@ -48,6 +48,15 @@ jobs:
       - name: Unit tests
         run: ctest --test-dir "$BUILD_DIR" -C "$BUILD_TYPE" --output-on-failure
 
+      - name: Upload UI screenshots
+        # Rendered by the UI tests (tests/UiTests.cpp): one image per engine page, plus 75% and 200% sizes.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UI-Screenshots-${{ matrix.name }}
+          path: ${{ env.BUILD_DIR }}/ui-screenshots/
+          if-no-files-found: warn
+
       - name: Locate artefacts
         run: |
           ART="$BUILD_DIR/${TARGET}_artefacts/$BUILD_TYPE"

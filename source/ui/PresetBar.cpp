@@ -26,13 +26,15 @@ namespace CrazyDiamondMachine
 
         categoryBox.setTooltip ("Browse one category, or all presets");
         presetBox.setTextWhenNothingSelected ("(no preset)");
+        presetBox.setTooltip ("Choose a preset. Loading one sets every control; nothing carries over from the last sound.");
         previousButton.setTooltip ("Previous preset in this category");
         nextButton.setTooltip ("Next preset in this category");
         saveButton.setTooltip ("Save the current sound as a user preset (XML)");
         loadButton.setTooltip ("Load a preset file from anywhere");
 
-        description.setFont (juce::FontOptions (12.0f));
-        description.setColour (juce::Label::textColourId, juce::Colours::lightgrey);
+        description.getProperties().set (VintageLookAndFeel::keepFontProperty, true);
+        description.setFont (Fonts::display (14.0f, true));
+        description.setColour (juce::Label::textColourId, Themes::main().text.withAlpha (0.85f));
         description.setJustificationType (juce::Justification::centredLeft);
         description.setMinimumHorizontalScale (0.8f);
 
@@ -147,26 +149,29 @@ namespace CrazyDiamondMachine
         });
     }
 
-    void PresetBar::paint (juce::Graphics& g)
+    void PresetBar::paint (juce::Graphics&)
     {
-        g.fillAll (juce::Colour (0xff23262e));
+        // Drawn by the top bar behind it.
     }
 
     void PresetBar::resized()
     {
-        auto area = getLocalBounds().reduced (12, 5);
-        categoryBox.setBounds (area.removeFromLeft (120));
-        area.removeFromLeft (8);
-        previousButton.setBounds (area.removeFromLeft (28));
-        area.removeFromLeft (4);
-        presetBox.setBounds (area.removeFromLeft (240));
-        area.removeFromLeft (4);
-        nextButton.setBounds (area.removeFromLeft (28));
-        area.removeFromLeft (8);
-        loadButton.setBounds (area.removeFromRight (70));
-        area.removeFromRight (6);
-        saveButton.setBounds (area.removeFromRight (70));
-        area.removeFromRight (8);
+        // Row 1: category, previous, preset, next, save, load. Row 2: the description.
+        auto area = getLocalBounds();
+        auto row = area.removeFromTop (26);
+        categoryBox.setBounds (row.removeFromLeft (112));
+        row.removeFromLeft (6);
+        previousButton.setBounds (row.removeFromLeft (26));
+        row.removeFromLeft (3);
+        loadButton.setBounds (row.removeFromRight (58));
+        row.removeFromRight (4);
+        saveButton.setBounds (row.removeFromRight (58));
+        row.removeFromRight (6);
+        nextButton.setBounds (row.removeFromRight (26));
+        row.removeFromRight (3);
+        presetBox.setBounds (row);
+
+        area.removeFromTop (4);
         description.setBounds (area);
     }
 }
