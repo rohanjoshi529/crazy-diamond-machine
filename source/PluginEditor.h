@@ -6,6 +6,7 @@
 #include "ui/EmsPanel.h"
 #include "ui/TapesPanel.h"
 #include "ui/LayerEnginePage.h"
+#include "ui/PresetBar.h"
 
 namespace CrazyDiamondMachine
 {
@@ -60,6 +61,7 @@ namespace CrazyDiamondMachine
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> masterAttachment;
         std::array<std::unique_ptr<LayerPanel>, PluginProcessor::numLayers> layerPanels;
 
+        std::unique_ptr<PresetBar> presetBar;
         juce::TabbedComponent engineTabs { juce::TabbedButtonBar::TabsAtTop };
         EngineParamsPanel* effectsPanel = nullptr; // owned by engineTabs (inside its viewport)
 

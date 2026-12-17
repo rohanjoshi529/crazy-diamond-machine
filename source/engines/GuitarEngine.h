@@ -22,6 +22,9 @@ namespace CrazyDiamondMachine
         /** Message thread: sets every Guitar parameter of a layer to a factory sub-preset. */
         static void applyPreset (juce::AudioProcessorValueTreeState& apvts, int layerIndex, Guitar::Preset preset);
 
+        /** Full parameter IDs and values of a Guitar parameter set (for factory presets). */
+        static std::vector<std::pair<juce::String, float>> getValues (int layerIndex, Guitar::Params values);
+
         juce::String getName() const override { return "Guitar"; }
         void attachToParameters (juce::AudioProcessorValueTreeState& apvts, int layerIndex) override;
         void prepare (double sampleRate, int maximumBlockSize) override;

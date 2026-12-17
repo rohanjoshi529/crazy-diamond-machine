@@ -154,6 +154,14 @@ namespace CrazyDiamondMachine
         writeParams (apvts, prefix, p);
     }
 
+    std::vector<std::pair<juce::String, float>> RhythmBoxEngine::getValues (int layerIndex, Rhythm::Params values)
+    {
+        const auto prefix = paramIdPrefix (layerIndex);
+        std::vector<std::pair<juce::String, float>> result;
+        forEachParam (values, [&] (const Spec& s, float& field) { result.emplace_back (prefix + s.key, field); });
+        return result;
+    }
+
     void RhythmBoxEngine::attachToParameters (juce::AudioProcessorValueTreeState& apvts, int layerIndex)
     {
         const auto prefix = paramIdPrefix (layerIndex);

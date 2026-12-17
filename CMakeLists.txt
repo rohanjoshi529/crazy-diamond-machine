@@ -63,7 +63,11 @@ target_sources(CrazyDiamondMachine PRIVATE
     source/ui/TapesPanel.cpp
     source/ui/GuitarPanel.cpp
     source/ui/RhythmPanel.cpp
-    source/ui/LayerEnginePage.cpp)
+    source/ui/LayerEnginePage.cpp
+    source/ui/PresetBar.cpp
+    source/ParameterLayout.cpp
+    source/presets/PresetManager.cpp
+    source/presets/FactoryPresets.cpp)
 
 target_include_directories(CrazyDiamondMachine PRIVATE source)
 
@@ -85,7 +89,7 @@ target_link_libraries(CrazyDiamondMachine
         juce::juce_recommended_warning_flags)
 
 # ---------------------------------------------------------------------------
-# Unit tests (Catch2). Only the DSP core is compiled here: no plugin, no GUI.
+# Unit tests (Catch2): the DSP core, plus the parameter layout and presets (no plugin, no editor).
 # ---------------------------------------------------------------------------
 option(CDM_BUILD_TESTS "Build the unit tests" ON)
 
@@ -109,6 +113,7 @@ if (CDM_BUILD_TESTS)
         tests/GuitarTests.cpp
         tests/FxTests.cpp
         tests/RhythmTests.cpp
+        tests/PresetTests.cpp
         source/dsp/analog/AnalogSynth.cpp
         source/dsp/ems/EmsSynth.cpp
         source/dsp/tapes/TapesSynth.cpp
@@ -116,7 +121,20 @@ if (CDM_BUILD_TESTS)
         source/dsp/combo/ComboSynth.cpp
         source/dsp/guitar/GuitarSynth.cpp
         source/dsp/rhythm/RhythmSynth.cpp
-        source/dsp/fx/FxChain.cpp)
+        source/dsp/fx/FxChain.cpp
+        # The preset tests build the real parameter layout, so they need the engines' parameter glue.
+        source/ParameterLayout.cpp
+        source/layers/Layer.cpp
+        source/engines/EngineRegistry.cpp
+        source/engines/SineEngine.cpp
+        source/engines/AnalogEngine.cpp
+        source/engines/EmsEngine.cpp
+        source/engines/TapesEngine.cpp
+        source/engines/ComboKeysEngine.cpp
+        source/engines/GuitarEngine.cpp
+        source/engines/RhythmBoxEngine.cpp
+        source/presets/PresetManager.cpp
+        source/presets/FactoryPresets.cpp)
 
     target_include_directories(Tests PRIVATE source)
     target_compile_definitions(Tests PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
@@ -124,6 +142,7 @@ if (CDM_BUILD_TESTS)
     target_link_libraries(Tests PRIVATE
         juce::juce_audio_basics
         juce::juce_audio_formats
+        juce::juce_audio_processors
         Catch2::Catch2WithMain
         juce::juce_recommended_config_flags)
 

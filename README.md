@@ -57,6 +57,58 @@ This engine is an approximation. Keep these limits in mind:
 - **The feedback is a stand-in.** It drives the string from its own motion rather than modelling a real amp and speaker in the room, so it blooms reliably but more evenly than real feedback.
 - **The tone hasn't been tuned against the record by ear.** Treat the presets as a starting point and adjust Drive, Middle, Presence and the echo to taste.
 
+## Presets
+
+The bar under the title browses presets. Pick a category (or **All**), choose a preset from the list, or step through the category with **<** and **>**. The line beside the buttons describes the sound the preset is aiming for.
+
+- **Save...** stores the current sound as a user preset: an XML file in `%APPDATA%\Crazy Diamond Machine\Presets` (Windows) or `~/Library/Application Support/Crazy Diamond Machine/Presets` (macOS). User presets show up under **User**, and saving with an existing name replaces that preset.
+- **Load...** opens a preset XML file from anywhere, such as one someone sent you.
+- Loading a preset sets every control, so nothing carries over from the previous sound. The preset name is saved with your project.
+
+The factory presets are starting points voiced from the instruments' general character. They haven't been matched to the records by ear, so adjust them to taste. Where a preset is named after a song, the patterns and settings are original: nothing is sampled or transcribed. The Rhythm Box presets follow your DAW's transport; on their own, set **Pattern Play** to Free.
+
+### Pink Floyd
+
+- **Shine On Minimoog Lead**: A smooth, singing Minimoog-style lead: two slightly detuned saws through a half-open ladder filter, a little glide and mod-wheel vibrato, into tape echo and a warm hall. Play it legato and let the notes ring.
+- **Shine On Solina Pad**: A slow-swelling string-machine pad: Solina violins and violas with a long crescendo and release, the full ensemble chorus and a large hall, as the bed under the long Shine On intro.
+- **Gilmour Shine On Guitar**: The Guitar engine's Shine On voicing: compressed neck pickup, a clean but loud valve amp, a long tape echo and a big reverb, with feedback that blooms on held notes. Use the pitch wheel for bends.
+- **Wish You Were Here Guitar**: The Guitar engine's Wish You Were Here voicing: a cleaner, drier and brighter lead with a short echo, for melodic lines rather than the big sustained bends.
+- **Welcome to the Machine**: An EMS machine throb: oscillator 3 runs as a slow LFO that pulses the filter and the level, under a dark resonant drone that swells in over three seconds and falls away slowly. Hold low notes.
+- **On the Run**: A racing EMS sequence: hold a key and an eight-step sixteenth-note pattern runs at the song tempo (the host's, or 120 bpm on its own), transposed by the key you hold. Short gated notes, a resonant filter that sweeps slowly, and a phaser. The pattern is original, not the record's.
+- **Any Colour EMS Lead**: A watery EMS lead: saw and square through the diode filter with key tracking, a gentle osc 3 vibrato and filter wobble, spring reverb and a multi-head echo that answers each phrase.
+- **Have a Cigar Synth**: A funky, nasal ARP-style synth: pulse and saw with a snappy filter envelope and some resonance, through a slow phaser. Good for short rhythmic stabs and riffs.
+- **Echoes Ping**: A sonar-like ping: a pure, bell-like tone with an instant attack and a long fade, through a slow rotary speaker, a long echo and a big hall. Play one high note and let it ring out.
+- **Julia Dream Flute**: A gentle, wavering tape flute: the Tapes flute with plenty of wow, flutter and tape character, a soft attack and a small hall. Best for slow, simple melodies.
+
+### Genesis
+
+- **Watcher of the Skies Intro**: Huge, ominous MkII strings-and-brass chords: the combined tape voice with saturation and age, a slightly slow release and a cathedral-sized hall. Hold big, slow chords.
+- **Firth of Fifth Strings**: Lyrical tape violins: the 3 Violins voice, slightly bright and steady, with a medium hall. For the sweeping chordal passages.
+- **Firth of Fifth Solo**: An expressive ARP Pro Soloist-style lead: a reedy saw and narrow pulse with aftertouch adding vibrato and brightness, slight glide, and an echo and hall. Lean into the keys to sing.
+- **Cinema Show Lead**: A nasal, bright mono lead: a narrow pulse against a detuned saw, a lively filter envelope and mod-wheel vibrato, with a touch of phaser and echo. Fast runs and trills work well.
+- **Afterglow Choir**: A soaring tape choir: the 8 Choir voice with a soft attack and long release into a very large hall. Hold wide chords and let them bloom.
+- **Salmacis Strings**: Dark, mysterious tape strings: worn 3 Violins across the keyboard, with tape cello doubling below middle C. Plenty of wow and flutter and a hall.
+- **Mama Pad**: A dark, brooding Prophet-style pad: saw and pulse with a slowly opening filter, a slow attack and release, chorus and a big hall. Sits under the Mama Rhythm Box preset.
+- **Mama Rhythm Box**: The Rhythm Box's Mama-style pattern: a dark, insistent machine groove with the kit driven hard into its gated reverb and a dotted-eighth echo. It follows your DAW: press play. On its own, set Pattern Play to Free. The pattern is original, not a transcription.
+- **Home by the Sea Arp**: A plucky Prophet-style poly sound for broken-chord patterns, with a tempo-synced dotted-eighth echo that turns what you play into a running figure. There is no arpeggiator: play the pattern yourself.
+- **Second Home by the Sea Lead**: A thick unison Prophet-style lead: every voice stacked and detuned on one note, a slightly open filter and a little glide, with echo and hall. Big and singing.
+
+### Beatles
+
+- **Lucy in the Sky Lowrey**: The Lowrey organ's layered voices: harpsichord, vibraharp, guitar and music-box stops with the strong organ vibrato, and a short release. For the chiming intro figure.
+- **Strawberry Fields Flute**: The MkII flute: breathy and wobbly, with strong tape wow and flutter, some hiss and a worn tape condition, and only a little room. Play the opening phrase slowly.
+
+### General
+
+- **Fat Mini Bass**: A round, punchy three-oscillator bass: two saws and a sub-octave saw through a low ladder filter with a plucky envelope. Mono and legato.
+- **Brass Stab**: A bright, punchy synth-brass stab: two detuned saws with a quick filter blat and a short decay, polyphonic, with a little hall.
+- **Tape Cello**: A warm tape cello: the Cello voice, gently aged, with a medium release and a small hall. Good for slow bass lines and counter-melodies.
+- **Rotary Organ**: A classic drawbar organ: the first three drawbars out, third-harmonic percussion and key click, through the rotary speaker with a little drive. Switch Rotary Fast for the swell.
+- **Phased Strings**: A 70s string machine through a slow phaser: Solina violins, violas and cellos with the ensemble on and a gently sweeping phase shift.
+- **EMS Space Drone**: A drifting EMS drone: it sounds as soon as a key is held, with ring modulation and noise into a resonant filter swept very slowly by osc 3, and a wet spring reverb. Hold a note or two.
+- **Rock Box**: The Rhythm Box playing its straight rock pattern in time with your DAW (press play; on its own, set Pattern Play to Free), with a little gated reverb on the kit.
+- **Sync Lead**: A cutting oscillator-sync lead: osc 2 synced to osc 1 and tuned up a fifth, with the filter envelope sweeping the tone on each note. Mono with a quick glide.
+
 ## Download
 
 Builds come from GitHub Actions; nothing needs compiling locally.

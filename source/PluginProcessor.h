@@ -1,22 +1,18 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "ParameterLayout.h"
 #include "layers/Layer.h"
 #include "dsp/fx/FxChain.h"
+#include "presets/PresetManager.h"
 #include <array>
 
 namespace CrazyDiamondMachine
 {
-    namespace ParamIDs
-    {
-        /** Stable ID. NEVER rename. */
-        inline const juce::String masterVolume { "master_volume" };
-    }
-
     class PluginProcessor final : public juce::AudioProcessor
     {
     public:
-        static constexpr int numLayers = 2;
+        static constexpr int numLayers = layerCount;
 
         PluginProcessor();
         ~PluginProcessor() override;
@@ -47,10 +43,9 @@ namespace CrazyDiamondMachine
 
         juce::AudioProcessorValueTreeState& getState() noexcept { return apvts; }
         Layer& getLayer (int layerIndex) noexcept { return *layers[(size_t) layerIndex]; }
+        PresetManager& getPresetManager() noexcept { return *presets; }
 
     private:
-        static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
-
         std::array<std::unique_ptr<Layer>, numLayers> layers;
         juce::AudioProcessorValueTreeState apvts;
         std::atomic<float>* masterVolumeParam = nullptr;
@@ -59,6 +54,7 @@ namespace CrazyDiamondMachine
         Fx::Params fxParams;
         std::vector<std::pair<std::atomic<float>*, float*>> fxBindings;
         int maxChunkSize = 0;
+        std::unique_ptr<PresetManager> presets; // message thread only
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginProcessor)
     };

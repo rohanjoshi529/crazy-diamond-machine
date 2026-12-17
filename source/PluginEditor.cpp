@@ -92,6 +92,9 @@ namespace CrazyDiamondMachine
         addAndMakeVisible (titleLabel);
 
         aboutButton.onClick = [this] { AboutBox::show (this); };
+
+        presetBar = std::make_unique<PresetBar> (pluginProcessor.getPresetManager());
+        addAndMakeVisible (*presetBar);
         addAndMakeVisible (aboutButton);
 
         masterLabel.setText ("Master", juce::dontSendNotification);
@@ -157,7 +160,7 @@ namespace CrazyDiamondMachine
 
         addAndMakeVisible (engineTabs);
 
-        setSize (980, 820);
+        setSize (980, 856);
     }
 
     PluginEditor::~PluginEditor() = default;
@@ -173,6 +176,7 @@ namespace CrazyDiamondMachine
     {
         auto area = getLocalBounds();
         auto header = area.removeFromTop (48).reduced (12, 8);
+        presetBar->setBounds (area.removeFromTop (36));
 
         aboutButton.setBounds (header.removeFromRight (80));
         header.removeFromRight (12);

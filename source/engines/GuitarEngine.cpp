@@ -129,6 +129,14 @@ namespace CrazyDiamondMachine
         });
     }
 
+    std::vector<std::pair<juce::String, float>> GuitarEngine::getValues (int layerIndex, Guitar::Params values)
+    {
+        const auto prefix = paramIdPrefix (layerIndex);
+        std::vector<std::pair<juce::String, float>> result;
+        forEachParam (values, [&] (const Spec& s, float& field) { result.emplace_back (prefix + s.key, field); });
+        return result;
+    }
+
     void GuitarEngine::attachToParameters (juce::AudioProcessorValueTreeState& apvts, int layerIndex)
     {
         const auto prefix = paramIdPrefix (layerIndex);

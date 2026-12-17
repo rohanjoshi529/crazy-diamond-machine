@@ -24,6 +24,9 @@ namespace CrazyDiamondMachine
         static void applyMamaSetup (juce::AudioProcessorValueTreeState& apvts, int layerIndex);
         static void copyPatternToUser (juce::AudioProcessorValueTreeState& apvts, int layerIndex);
 
+        /** Full parameter IDs and values of a Rhythm Box parameter set (for factory presets). */
+        static std::vector<std::pair<juce::String, float>> getValues (int layerIndex, Rhythm::Params values);
+
         juce::String getName() const override { return "Rhythm Box"; }
         void attachToParameters (juce::AudioProcessorValueTreeState& apvts, int layerIndex) override;
         void prepare (double sampleRate, int maximumBlockSize) override;
