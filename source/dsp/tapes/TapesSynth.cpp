@@ -346,11 +346,11 @@ namespace CrazyDiamondMachine::Tapes
         const float tone = std::clamp (params.tone, -1.0f, 1.0f);
         const float level = std::clamp (params.level, 0.0f, 1.0f);
 
+        // Same for every voice: computed once per block instead of per voice per sample.
+        blockSpeedRatio = std::exp2 (std::clamp (params.speed, -1.0f, 1.0f) * 2.0 / 12.0);
+        blockReleaseMul = (float) std::exp (-4.6 / (std::max (0.02f, params.release) * sampleRate));
+
         while (start < end)
-        {
-            blockSpeedRatio = std::exp2 (std::clamp (params.speed, -1.0f, 1.0f) * 2.0 / 12.0);
-            blockReleaseMul = (float) std::exp (-4.6 / (std::max (0.02f, params.release) * sampleRate));
-        }
         {
             const int n = std::min (controlInterval, end - start);
 
