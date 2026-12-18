@@ -55,9 +55,11 @@ jobs:
         run: cmake --build "$BUILD_DIR" --config "$BUILD_TYPE" --parallel 4
 
       - name: Unit tests
+        timeout-minutes: 15 # a hung test fails fast instead of running to the 6-hour job limit
         run: ctest --test-dir "$BUILD_DIR" -C "$BUILD_TYPE" --output-on-failure -LE benchmark
 
       - name: CPU benchmark
+        timeout-minutes: 15
         # Two layers at full polyphony with every effect on; prints % of one core per setup.
         run: ctest --test-dir "$BUILD_DIR" -C "$BUILD_TYPE" -L benchmark -V
 
